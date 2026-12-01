@@ -1,21 +1,42 @@
-class Cliente():
-    def __init__(self, id, nome, cpf, email):
-        self.id = id
-        self.nome = nome
-        self.cpf = cpf
-        self.email = email
-        self.lista_contas = []
+class Cliente:
+    def __init__(self, nome, cpf, telefone, email, contas=None):
+        self._nome = nome
+        self._cpf = cpf
+        self._telefone = telefone
+        self._email = email
+        self._contas = list(contas) if contas else []
 
-    def associar_conta(self, id_conta):
-        self.lista_contas.append(id_conta)
-        return True
+    @property
+    def nome(self):
+        return self._nome
 
-    def trans_dict(self):
-        dicionario = {
-            'id': self.id,
-            'nome': self.nome,
-            'cpf': self.cpf,
-            'email': self.email,
-            'lista_contas': self.lista_contas
-        }
-        return dicionario
+    @property
+    def cpf(self):
+        return self._cpf
+
+    @property
+    def telefone(self):
+        return self._telefone
+
+    @property
+    def email(self):
+        return self._email
+
+    def atualizarCadastro(self, nome=None, telefone=None, email=None):
+        if nome is not None:
+            self._nome = nome
+        if telefone is not None:
+            self._telefone = telefone
+        if email is not None:
+            self._email = email
+
+    def adicionarConta(self, conta):
+        if any(c.numero == conta.numero for c in self._contas):
+            return
+        self._contas.append(conta)
+
+    def removerConta(self, numeroConta):
+        self._contas = [c for c in self._contas if c.numero != numeroConta]
+
+    def getContas(self):
+        return list(self._contas)
