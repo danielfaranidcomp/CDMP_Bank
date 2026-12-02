@@ -14,79 +14,90 @@
             <a href="/" class="back-btn" style="text-decoration: none;">← Voltar ao Menu</a>
         </header>
 
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-            {% for category, message in messages %}
-                <div class="alerta {{ category }}">{{ message }}</div>
-            {% endfor %}
-            {% endif %}
-        {% endwith %}
-
         <main class="dashboard">
             <section class="panel form-panel">
                 <h2 class="panel-title">Nova Conta</h2>
-                <p class="panel-desc">Preencha os dados abaixo para registrar uma nova conta no sistema.</p>
 
-                <form action="cadastrar-conta" method="POST" class="form-container">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <p class="panel-desc">Escolha o tipo de conta e preencha os dados abaixo.</p>
+
+                <!-- Seletor de tipo controlado via Python/Flask -->
+                <div class="type-tabs">
+                    <a href="/cadastrar-conta?tipo=Corrente"
+                       class="btn-toggle {% if tipo_selecionado == 'Corrente' %}ativo{% endif %}">
+                        <span class="toggle-indicator"></span>
+                        Conta Corrente
+                    </a>
+                    <a href="/cadastrar-conta?tipo=Poupança"
+                       class="btn-toggle {% if tipo_selecionado == 'Poupança' %}ativo{% endif %}">
+                        <span class="toggle-indicator"></span>
+                        Conta Poupança
+                    </a>
+                </div>
+
+                <form action="/cadastrar-conta" method="POST" class="form-container">
+                    <input type="hidden" name="tipo" value="{{ tipo_selecionado }}">
+
                     <div class="input-group">
-                        <label for="id-cliente">Id do Cliente</label>
-                        <input type="number" id="id-cliente" name="id-cliente" min="0" step="1" placeholder="Digite o Id do cliente associado" required>
+                        <label for="cpf-cliente">CPF do Cliente</label>
+                        <input type="text" id="cpf-cliente" name="cpf-cliente" placeholder="000.000.000-00" required>
                     </div>
 
-                    <!-- <div class="input-group">
-                        <label for="id-agencia">Id da Agência</label>
-                        <input type="number" id="id-agencia" name="id-agencia" min="0" step="1" placeholder="Digite o Id da agência associada" required>
-                    </div> -->
+                    <div class="input-group">
+                        <label for="num-agencia">Número da Agência</label>
+                        <input type="text" id="num-agencia" name="num-agencia" placeholder="Ex: 0001" required>
+                    </div>
 
                     <div class="input-group">
-                        <label for="valor">Saldo</label>
+                        <label for="saldo">Saldo Inicial</label>
                         <div class="currency-wrapper">
                             <span class="currency-symbol">R$</span>
                             <input type="number" id="saldo" name="saldo" placeholder="0.00" step="0.01" min="0" required>
                         </div>
                     </div>
 
-                    <div class="input-group">
-                        <label for="tipo">Tipo de Conta</label>
-                        <select id="tipo" name="tipo" required>
-                            <option value="" disabled selected>Selecione uma opção...</option>
-                            <option value="Corrente">Corrente</option>
-                            <option value="Poupança">Poupança</option>
-                        </select>
-                    </div>
+                    {% if tipo_selecionado == 'Corrente' %}
+                        <div class="campos-dinamicos">
+                            <div class="input-group">
+                                <label for="limite-cheque-especial">Limite do Cheque Especial</label>
+                                <div class="currency-wrapper">
+                                    <span class="currency-symbol">R$</span>
+                                    <input type="number" id="limite-cheque-especial" name="limite-cheque-especial" placeholder="500.00" step="0.01" min="0" required>
+                                </div>
+                            </div>
 
-                    <!-- <div class="input-group">
-                        <label for="saldo">Saldo</label>
-                        <input type="number" id="saldo" name="saldo" min="0" step="0.01" placeholder="Digite o saldo em R$">
-                    </div> -->
+                            <div class="input-group">
+                                <label for="tarifa-mensal">Tarifa Mensal</label>
+                                <div class="currency-wrapper">
+                                    <span class="currency-symbol">R$</span>
+                                    <input type="number" id="tarifa-mensal" name="tarifa-mensal" placeholder="19.90" step="0.01" min="0" required>
+                                </div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="campos-dinamicos">
+                            <div class="input-group">
+                                <label for="taxa-redimento">Taxa de Rendimento (decimal)</label>
+                                <div class="currency-wrapper">
+                                    <span class="currency-symbol">%</span>
+                                    <input type="number" id="taxa-redimento" name="taxa-redimento" placeholder="0.005" step="0.0001" min="0" required>
+                                </div>
+                            </div>
+                        </div>
+                    {% endif %}
 
                     <div class="form-actions">
                         <button type="submit" class="btn btn-salvar">Salvar Conta</button>
                     </div>
                 </form>
             </section>
-
-            <!-- PAINEL 2: Associar Cliente à Conta
-            <section class="panel form-panel">
-                <h2 class="panel-title">Associar Cliente à Conta</h2>
-                <p class="panel-desc">Vincule um cliente existente a uma conta.</p>
-                
-                <form action="/associar-cliente-conta" method="POST" class="form-container">
-                    <div class="input-group">
-                        <label for="id-cliente">ID do Cliente</label>
-                        <input type="number" id="id-cliente" name="id-cliente" min="0" step="1" placeholder="Digite o Id do cliente">
-                    </div>
-
-                    <div class="input-group">
-                        <label for="id-conta">ID da Conta</label>
-                        <input type="number" id="id-conta" name="id-conta" min="0" step="1" placeholder="Digite o Id da conta"required>
-                    </div>
-
-                    <div class="form-actions">
-                        <button type="submit" class="btn btn-salvar">Associar</button>
-                    </div>
-                </form>
-            </section> -->
         </main>
     </div>
 </body>

@@ -26,7 +26,7 @@
                 {% endwith %}
                 <p class="panel-desc">Preencha os dados abaixo para registrar um novo cliente no sistema.</p>
 
-                <form action="cadastrar-cliente" method="POST" class="form-container">
+                <form action="/cadastrar-cliente" method="POST" class="form-container">
                     <div class="input-group">
                         <label for="nome">Nome Completo</label>
                         <input type="text" id="nome" name="nome" placeholder="Digite seu nome completo" required>
@@ -35,6 +35,11 @@
                     <div class="input-group">
                         <label for="cpf">CPF</label>
                         <input type="text" id="cpf" name="cpf" placeholder="000.000.000-00" required>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="telefone">Telefone</label>
+                        <input type="text" id="telefone" name="telefone" placeholder="(00) 00000-0000" required>
                     </div>
 
                     <div class="input-group">

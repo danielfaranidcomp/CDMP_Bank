@@ -2,7 +2,9 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Clientes</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agências</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
@@ -11,15 +13,16 @@
             <h1 class="logo">CDMP <span>Bank</span></h1>
             <a href="/" class="back-btn" style="text-decoration: none;">← Voltar ao Menu</a>
         </header>
+
         <main class="dashboard">
             <section class="panel form-panel" style="max-width: 100%;">
                 <h2 class="panel-title">Lista de Agências</h2>
 
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alerta {{ category }}">{{ message }}</div>
-                    {% endfor %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
                     {% endif %}
                 {% endwith %}
 
@@ -27,27 +30,19 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
-                                <th>Endereço Físico</th>
-                                <th>Contas Associadas</th>
-                                <th>Montante</th>
-                                <th>Ações</th>
+                                <th>Número</th>
+                                <th>Nome</th>
+                                <th>Endereço</th>
+                                <th>Clientes Associados</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for agencia in agencias %}
                             <tr>
-                                <td>{{ agencia.id }}</td>
+                                <td>{{ agencia.numero }}</td>
+                                <td>{{ agencia.nome }}</td>
                                 <td>{{ agencia.endereco }}</td>
-                                <td>{{ agencia.contasAssociadas }}</td>
-                                <td>R$ {{ "%.2f"|format(agencia.montante) }}</td>
-                                <td>
-                                    <form action="/excluir-agencia/{{ agencia.id }}" method="POST" style="display:inline;">
-                                        <button type="submit" class="btn-excluir" onclick="return confirm('Tem certeza que deseja excluir a agencia{{ agencia.id }}?');">
-                                            Excluir
-                                        </button>
-                                    </form>
-                                </td>
+                                <td>{{ agencia.clientes | length }}</td>
                             </tr>
                             {% else %}
                             <tr>

@@ -2,32 +2,46 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contas</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-    <div class="app-container">
+    <div class="app-container app-container-wide">
         <header class="header header-small">
             <h1 class="logo">CDMP <span>Bank</span></h1>
-            <a href="/" class="back-btn" style="text-decoration: none;">← Voltar</a>
+            <a href="/" class="back-btn" style="text-decoration: none;">← Voltar ao Menu</a>
         </header>
 
         <main class="dashboard">
             <section class="panel form-panel" style="max-width: 100%;">
                 <h2 class="panel-title">Lista de Contas</h2>
-                
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                  {% if messages %}
-                    {% for category, message in messages %}
-                      <div class="alerta {{ category }}">{{ message }}</div>
-                    {% endfor %}
-                  {% endif %}
-                {% endwith %}
 
-                <div class="table-actions" style="margin-bottom: 1.5rem; display: flex; justify-content: flex-end;">
-                    <a href="{% if filtro == 'positivo' %}/listar-contas{% else %}/listar-contas?filtro=positivo{% endif %}" 
-                    class="btn-toggle {% if filtro == 'positivo' %}ativo{% endif %}">
+                {% if not conta_selecionada %}
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alerta {{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+                {% endif %}
+
+                <div class="table-toolbar">
+                    <form action="/listar-contas" method="GET" class="search-form">
+                        {% if filtro %}
+                            <input type="hidden" name="filtro" value="{{ filtro }}">
+                        {% endif %}
+                        <input type="text" name="busca" class="search-input" value="{{ busca or '' }}" placeholder="Buscar por número, agência ou tipo...">
+                        <button type="submit" class="btn-acao">Buscar</button>
+                        {% if busca %}
+                            <a href="/listar-contas{% if filtro %}?filtro={{ filtro }}{% endif %}" class="btn-acao">Limpar</a>
+                        {% endif %}
+                    </form>
+
+                    <a href="{% if filtro == 'positivo' %}/listar-contas{% if busca %}?busca={{ busca }}{% endif %}{% else %}/listar-contas?filtro=positivo{% if busca %}&busca={{ busca }}{% endif %}{% endif %}"
+                       class="btn-toggle {% if filtro == 'positivo' %}ativo{% endif %}">
                         <span class="toggle-indicator"></span>
                         Somente Saldo Positivo
                     </a>
@@ -37,33 +51,48 @@
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>ID da Conta</th>
+                                <th>Número</th>
                                 <th>Tipo</th>
-                                <th>Cliente Associado</th>
-                                <th>Saldo</th>
                                 <th>Agência</th>
+                                <th>Saldo</th>
+                                <th>Condições</th>
                                 <th>Ações</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for conta in contas %}
+                            {% set eh_corrente = conta.tipo in ['Corrente', 'ContaCorrente'] %}
                             <tr>
-                                <td>{{ conta.id }}</td>
-                                <td>{{ conta.tipo }}</td>
-                                <td>{{ conta.cliente }}</td>
-                                <td>R$ {{ "%.2f"|format(conta.saldo) }}</td>
-                                <td>0001</td>
+                                <td class="nowrap">{{ conta.numero }}</td>
                                 <td>
-                                    <form action="/excluir-conta/{{ conta.id }}" method="POST" style="display:inline;">
-                                        <button type="submit" class="btn-excluir" onclick="return confirm('Excluir definitivamente a conta {{ conta.id }}?');">
-                                            Excluir
-                                        </button>
-                                    </form>
+                                    <span class="badge {{ 'badge-corrente' if eh_corrente else 'badge-poupanca' }}">
+                                        {{ conta.tipo }}
+                                    </span>
+                                </td>
+                                <td>{{ conta.agencia }}</td>
+                                <td class="nowrap">R$ {{ "%.2f"|format(conta.saldo) }}</td>
+                                <td class="text-muted">
+                                    {% if eh_corrente %}
+                                        Cheque Esp.: R$ {{ "%.2f"|format(conta.limiteChequeEspecial) }} · Tarifa: R$ {{ "%.2f"|format(conta.tarifaMensal) }}
+                                    {% else %}
+                                        Rendimento: {{ "%.2f"|format(conta.taxaRendimento * 100) }}% a.m.
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <a href="/listar-contas?gerenciar={{ conta.numero }}{% if filtro %}&filtro={{ filtro }}{% endif %}{% if busca %}&busca={{ busca }}{% endif %}"
+                                           class="btn-acao">
+                                            Gerenciar
+                                        </a>
+                                        <form action="/excluir-conta/{{ conta.numero }}" method="POST" style="display:inline;">
+                                            <button type="submit" class="btn-excluir">Excluir</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="5" style="text-align: center;">Nenhuma conta encontrada no sistema.</td>
+                                <td colspan="6" style="text-align: center;">Nenhuma conta encontrada no sistema.</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -72,5 +101,146 @@
             </section>
         </main>
     </div>
+
+    <!-- Modal de Detalhes, Extrato e Ações renderizado pelo Jinja -->
+    {% if conta_selecionada %}
+    {% set sel_corrente = conta_selecionada.tipo in ['Corrente', 'ContaCorrente'] %}
+    <div class="modal-overlay ativo">
+        <section class="panel form-panel modal-content modal-content-wide">
+            <div class="modal-header-row">
+                <div>
+                    <h2 class="panel-title" style="border: none; margin-bottom: 0.25rem; padding-bottom: 0;">
+                        Conta {{ conta_selecionada.numero }}
+                    </h2>
+                    <span class="badge {{ 'badge-corrente' if sel_corrente else 'badge-poupanca' }}">
+                        {{ conta_selecionada.tipo }}
+                    </span>
+                </div>
+                <a href="/listar-contas{% if filtro %}?filtro={{ filtro }}{% if busca %}&busca={{ busca }}{% endif %}{% elif busca %}?busca={{ busca }}{% endif %}"
+                   class="btn-fechar-x">✕</a>
+            </div>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alerta {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Resumo principal -->
+            <div class="detalhes-grid">
+                <div class="detalhe-box">
+                    <span class="detalhe-label">Saldo Atual</span>
+                    <span class="detalhe-valor highlight">R$ {{ "%.2f"|format(conta_selecionada.saldo) }}</span>
+                </div>
+                <div class="detalhe-box">
+                    <span class="detalhe-label">Agência</span>
+                    <span class="detalhe-valor">{{ conta_selecionada.agencia }}</span>
+                </div>
+                {% if sel_corrente %}
+                    <div class="detalhe-box">
+                        <span class="detalhe-label">Cheque Especial</span>
+                        <span class="detalhe-valor">R$ {{ "%.2f"|format(conta_selecionada.limiteChequeEspecial) }}</span>
+                    </div>
+                    <div class="detalhe-box">
+                        <span class="detalhe-label">Tarifa Mensal</span>
+                        <span class="detalhe-valor">R$ {{ "%.2f"|format(conta_selecionada.tarifaMensal) }}</span>
+                    </div>
+                {% else %}
+                    <div class="detalhe-box">
+                        <span class="detalhe-label">Taxa de Rendimento</span>
+                        <span class="detalhe-valor">{{ "%.2f"|format(conta_selecionada.taxaRendimento * 100) }}% a.m.</span>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- Bloco exclusivo: Conta Corrente -->
+            {% if sel_corrente %}
+            <div class="modal-section">
+                <h3 class="subsection-title">Chaves PIX</h3>
+                <div class="badges-list" style="margin-bottom: 1rem;">
+                    {% for chave in conta_selecionada.chavesPix %}
+                        <span class="badge badge-pix">{{ chave }}</span>
+                    {% else %}
+                        <span class="text-muted">Nenhuma chave PIX cadastrada.</span>
+                    {% endfor %}
+                </div>
+
+                <form action="/cadastrar-pix/{{ conta_selecionada.numero }}" method="POST" class="inline-form">
+                    <input type="text" name="chave" placeholder="Nova chave PIX (CPF, e-mail, telefone...)" required>
+                    <button type="submit" class="btn btn-salvar btn-sm">Cadastrar PIX</button>
+                </form>
+
+                <div class="modal-quick-actions">
+                    <form action="/cobrar-tarifa/{{ conta_selecionada.numero }}" method="POST">
+                        <button type="submit" class="btn-acao">Cobrar Tarifa Mensal</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+            <!-- Bloco exclusivo: Conta Poupança -->
+            <div class="modal-section">
+                <h3 class="subsection-title">Operações de Poupança</h3>
+
+                <form action="/listar-contas" method="GET" class="inline-form" style="margin-bottom: 1rem;">
+                    <input type="hidden" name="gerenciar" value="{{ conta_selecionada.numero }}">
+                    {% if filtro %}<input type="hidden" name="filtro" value="{{ filtro }}">{% endif %}
+                    {% if busca %}<input type="hidden" name="busca" value="{{ busca }}">{% endif %}
+                    <input type="number" name="meses" min="1" step="1" value="{{ meses or 12 }}" placeholder="Meses" required>
+                    <button type="submit" class="btn-acao">Consultar Projeção</button>
+                </form>
+
+                {% if projecao is not none %}
+                    <p class="projecao-resultado">
+                        Projeção em {{ meses }} {{ 'mês' if meses == 1 else 'meses' }}: R$ {{ "%.2f"|format(projecao) }}
+                    </p>
+                {% endif %}
+
+                <div class="modal-quick-actions">
+                    <form action="/aplicar-rendimento/{{ conta_selecionada.numero }}" method="POST">
+                        <button type="submit" class="btn-acao">Aplicar Rendimento</button>
+                    </form>
+                    <form action="/resgate-total/{{ conta_selecionada.numero }}" method="POST">
+                        <button type="submit" class="btn-excluir">Resgate Total</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Extrato com rolagem -->
+            <div class="modal-section">
+                <h3 class="subsection-title">Extrato ({{ conta_selecionada.transacoes | length }} transações)</h3>
+                <div class="extrato-scroll">
+                    <table class="data-table data-table-compact">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Tipo</th>
+                                <th style="text-align: right;">Valor</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in conta_selecionada.transacoes | reverse %}
+                                {% set eh_entrada = t.tipo in ['DEPOSITO', 'PIX_RECEBIDO', 'RENDIMENTO'] %}
+                                <tr>
+                                    <td>{{ t.data or '-' }}</td>
+                                    <td>{{ t.tipo }}</td>
+                                    <td style="text-align: right;" class="{{ 'valor-entrada' if eh_entrada else 'valor-saida' }}">
+                                        {{ '+' if eh_entrada else '-' }} R$ {{ "%.2f"|format(t.valor | abs) }}
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="3" style="text-align: center;" class="text-muted">Nenhuma transação registrada.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </div>
+    {% endif %}
 </body>
 </html>

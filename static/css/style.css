@@ -481,15 +481,14 @@ body {
 .dot-poupanca { background-color: #ac3737; }
 .dot-salario { background-color: #c3ea35; border: 1px solid #333; } 
 
-/* O gráfico com três fatias */
 .pie-chart {
     width: 180px;
     height: 180px;
     border-radius: 50%;
     box-shadow: 0 0 20px rgba(0,0,0,0.5);
     background: conic-gradient(
-        #8bff9d 0% var(--perc-1), 
-        #ac3737 var(--perc-2)
+        #8bff9d 0% var(--perc-1),
+        #ac3737 var(--perc-1) 100%
     );
     mask: radial-gradient(transparent 50%, black 50%);
     -webkit-mask: radial-gradient(transparent 50%, black 50%);
@@ -499,4 +498,324 @@ body {
     .chart-section {
         grid-column: 1 / -1;
     }
+}
+
+/* Botão de cancelar nos modais */
+.btn-cancelar {
+    background-color: transparent;
+    color: #aaa;
+    border: 1px solid #333;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-cancelar:hover {
+    color: #fff;
+    border-color: #666;
+}
+
+/* Botão de salvar dados no JSON na seção Sistema */
+.btn-sistema {
+    width: 100%;
+    border: 1px solid #8bff9d;
+    background: transparent;
+    color: #e0e0e0;
+    font-family: inherit;
+}
+
+.btn-sistema:hover {
+    background-color: rgba(139, 255, 157, 0.08);
+    border-color: #8bff9d;
+}
+
+/* Input com prefixo maior (ex: "PIX") */
+.currency-wrapper .input-prefixo-largo {
+    padding-left: 3.4rem;
+}
+
+/* Campos dinâmicos do cadastro de conta */
+.campos-dinamicos {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px dashed #2a2a2a;
+}
+
+.oculto {
+    display: none;
+}
+
+/* Container mais largo para páginas com tabelas */
+.app-container-wide {
+    max-width: 1180px;
+}
+
+/* Barra superior das tabelas (busca + contador/filtro) */
+.table-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.search-input {
+    background-color: #0a0a0a;
+    border: 1px solid #333;
+    color: #fff;
+    padding: 0.65rem 1rem;
+    border-radius: 4px;
+    font-family: 'Inter', sans-serif;
+    min-width: 260px;
+    flex: 1;
+    max-width: 420px;
+}
+
+.search-input:focus {
+    outline: none;
+    border-color: #666;
+}
+
+.table-counter {
+    color: #888;
+    font-size: 0.85rem;
+}
+
+.nowrap {
+    white-space: nowrap;
+}
+
+.text-muted {
+    color: #888;
+    font-size: 0.85rem;
+}
+
+/* Badges (contas associadas, tipo de conta e chaves PIX) */
+.badges-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.badge {
+    display: inline-block;
+    padding: 0.25rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid #333;
+    background-color: #151515;
+    color: #ccc;
+}
+
+.badge-corrente {
+    border-color: rgba(139, 255, 157, 0.4);
+    background-color: rgba(139, 255, 157, 0.08);
+    color: #8bff9d;
+}
+
+.badge-poupanca {
+    border-color: rgba(172, 55, 55, 0.6);
+    background-color: rgba(172, 55, 55, 0.15);
+    color: #ff9c9c;
+}
+
+.badge-pix {
+    border-color: #333;
+    background-color: #0a0a0a;
+    color: #e0e0e0;
+}
+
+/* Botões de ação lado a lado na tabela */
+.action-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.btn-acao {
+    background-color: transparent;
+    color: #e0e0e0;
+    border: 1px solid #444;
+    padding: 0.4rem 0.8rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-family: 'Inter', sans-serif;
+    transition: all 0.2s;
+}
+
+.btn-acao:hover {
+    background-color: #1e1e1e;
+    border-color: #888;
+    color: #fff;
+}
+
+.btn-sm {
+    padding: 0.55rem 1rem;
+    font-size: 0.85rem;
+}
+
+/* Modal amplo para detalhes da conta */
+.modal-content-wide {
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.modal-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 1.5rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid #222;
+}
+
+.btn-fechar-x {
+    background: none;
+    border: none;
+    color: #888;
+    font-size: 1.2rem;
+    cursor: pointer;
+    padding: 0.25rem 0.5rem;
+}
+
+.btn-fechar-x:hover {
+    color: #fff;
+}
+
+.detalhes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+}
+
+.detalhe-box {
+    background-color: #0a0a0a;
+    border: 1px solid #222;
+    border-radius: 6px;
+    padding: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.detalhe-label {
+    font-size: 0.72rem;
+    color: #888;
+    text-transform: uppercase;
+    font-weight: 600;
+}
+
+.detalhe-valor {
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: #e0e0e0;
+}
+
+.detalhe-valor.highlight {
+    color: #8bff9d;
+}
+
+.modal-section {
+    padding-top: 1.25rem;
+    margin-top: 1.25rem;
+    border-top: 1px solid #222;
+}
+
+.subsection-title {
+    font-size: 0.9rem;
+    color: #aaa;
+    font-weight: 600;
+    margin-bottom: 0.8rem;
+}
+
+.inline-form {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.inline-form input {
+    flex: 1;
+    background-color: #0a0a0a;
+    border: 1px solid #333;
+    color: #fff;
+    padding: 0.55rem 0.85rem;
+    border-radius: 4px;
+    font-family: 'Inter', sans-serif;
+}
+
+.inline-form input:focus {
+    outline: none;
+    border-color: #666;
+}
+
+.modal-quick-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-top: 1rem;
+    flex-wrap: wrap;
+}
+
+.projecao-resultado {
+    color: #8bff9d;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+/* Extrato rolável */
+.extrato-scroll {
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid #222;
+    border-radius: 6px;
+    background-color: #0a0a0a;
+}
+
+.data-table-compact {
+    margin-top: 0;
+}
+
+.data-table-compact th,
+.data-table-compact td {
+    padding: 0.65rem 0.9rem;
+    font-size: 0.85rem;
+}
+
+.valor-entrada {
+    color: #8bff9d;
+    font-weight: 600;
+}
+
+.valor-saida {
+    color: #ff8b8b;
+    font-weight: 600;
+}
+
+.type-tabs {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+}
+
+.search-form {
+    display: flex;
+    gap: 0.5rem;
+    flex: 1;
+    max-width: 520px;
+    align-items: center;
+}
+
+a.btn-acao,
+a.btn-fechar-x {
+    text-decoration: none;
+    display: inline-block;
 }

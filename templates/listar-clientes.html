@@ -2,34 +2,48 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clientes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-    <div class="app-container">
+    <div class="app-container app-container-wide">
         <header class="header header-small">
             <h1 class="logo">CDMP <span>Bank</span></h1>
             <a href="/" class="back-btn" style="text-decoration: none;">← Voltar ao Menu</a>
         </header>
+
         <main class="dashboard">
-            <section class="panel form-panel">
+            <section class="panel form-panel" style="max-width: 100%;">
                 <h2 class="panel-title">Lista de Clientes</h2>
 
                 {% with messages = get_flashed_messages(with_categories=true) %}
                     {% if messages %}
-                    {% for category, message in messages %}
-                        <div class="alerta {{ category }}">{{ message }}</div>
-                    {% endfor %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
                     {% endif %}
                 {% endwith %}
+
+                <div class="table-toolbar">
+                    <form action="/listar-clientes" method="GET" class="search-form">
+                        <input type="text" name="busca" class="search-input" value="{{ busca or '' }}" placeholder="Buscar por nome, CPF ou e-mail...">
+                        <button type="submit" class="btn-acao">Buscar</button>
+                        {% if busca %}
+                            <a href="/listar-clientes" class="btn-acao">Limpar</a>
+                        {% endif %}
+                    </form>
+                    <span class="table-counter">{{ clientes | length }} clientes</span>
+                </div>
 
                 <div class="table-container">
                     <table class="data-table">
                         <thead>
                             <tr>
-                                <th>ID</th>
                                 <th>Nome</th>
                                 <th>CPF</th>
+                                <th>Telefone</th>
                                 <th>E-mail</th>
                                 <th>Contas Associadas</th>
                                 <th>Ações</th>
@@ -38,22 +52,37 @@
                         <tbody>
                             {% for cliente in clientes %}
                             <tr>
-                                <td>{{ cliente.id }}</td>
                                 <td>{{ cliente.nome }}</td>
-                                <td>{{ cliente.cpf }}</td>
+                                <td class="nowrap">{{ cliente.cpf }}</td>
+                                <td class="nowrap">{{ cliente.telefone }}</td>
                                 <td>{{ cliente.email }}</td>
-                                <td>{{ cliente.lista_contas }}</td>
                                 <td>
-                                    <form action="/excluir-cliente/{{ cliente.id }}" method="POST" style="display:inline;">
-                                        <button type="submit" class="btn-excluir" onclick="return confirm('Tem certeza que deseja excluir o cliente {{ cliente.nome }}?');">
-                                            Excluir
-                                        </button>
-                                    </form>
+                                    <div class="badges-list">
+                                        {% for c in cliente.contas %}
+                                            {% set eh_corrente = c.tipo in ['Corrente', 'ContaCorrente'] %}
+                                            <span class="badge {{ 'badge-corrente' if eh_corrente else 'badge-poupanca' }}"
+                                                  title="Saldo: R$ {{ '%.2f'|format(c.saldo) }} | Agência: {{ c.agencia }}">
+                                                {{ c.numero }} ({{ 'CC' if eh_corrente else 'CP' }})
+                                            </span>
+                                        {% else %}
+                                            <span class="text-muted">Sem contas</span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <a href="/listar-clientes?editar={{ cliente.cpf }}{% if busca %}&busca={{ busca }}{% endif %}" class="btn-acao">
+                                            Editar
+                                        </a>
+                                        <form action="/excluir-cliente/{{ cliente.cpf }}" method="POST" style="display:inline;">
+                                            <button type="submit" class="btn-excluir">Excluir</button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                             {% else %}
                             <tr>
-                                <td colspan="4" style="text-align: center;">Nenhum cliente encontrado.</td>
+                                <td colspan="6" style="text-align: center;">Nenhum cliente encontrado.</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -62,5 +91,37 @@
             </section>
         </main>
     </div>
+
+    <!-- Modal de Edição renderizado pelo Jinja quando ?editar=CPF está na URL -->
+    {% if cliente_editar %}
+    <div class="modal-overlay ativo">
+        <section class="panel form-panel modal-content">
+            <h2 class="panel-title">Atualizar Cadastro</h2>
+            <p class="panel-desc">CPF: {{ cliente_editar.cpf }}</p>
+
+            <form action="/atualizar-cliente/{{ cliente_editar.cpf }}" method="POST" class="form-container">
+                <div class="input-group">
+                    <label for="edit-nome">Nome Completo</label>
+                    <input type="text" id="edit-nome" name="nome" value="{{ cliente_editar.nome }}" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="edit-telefone">Telefone</label>
+                    <input type="text" id="edit-telefone" name="telefone" value="{{ cliente_editar.telefone }}" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="edit-email">E-mail</label>
+                    <input type="email" id="edit-email" name="email" value="{{ cliente_editar.email }}" required>
+                </div>
+
+                <div class="form-actions">
+                    <a href="/listar-clientes{% if busca %}?busca={{ busca }}{% endif %}" class="btn btn-cancelar">Cancelar</a>
+                    <button type="submit" class="btn btn-salvar">Salvar Alterações</button>
+                </div>
+            </form>
+        </section>
+    </div>
+    {% endif %}
 </body>
 </html>

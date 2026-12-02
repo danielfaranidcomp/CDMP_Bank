@@ -1,10 +1,11 @@
+<!-- tudo IA  -->
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Menu Principal</title>
-    <!-- Fonte minimalista -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
@@ -16,6 +17,16 @@
         </header>
 
         <main class="dashboard">
+            {% if not modal_aberto %}
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+            {% endif %}
+
             <!-- Seção de Cadastros -->
             <section class="panel">
                 <h2 class="panel-title">Cadastros</h2>
@@ -35,13 +46,17 @@
             <section class="panel">
                 <h2 class="panel-title">Consultas</h2>
                 <div class="grid">
-                    <a href="/listar-clientes" class="card-btn alt-btn" style="text-decoration: none;"">
+                    <a href="/listar-clientes" class="card-btn alt-btn" style="text-decoration: none;">
                         <span class="icon">➜</span>
                         <span class="text">Ver Clientes</span>
                     </a>
                     <a href="/listar-contas" class="card-btn alt-btn" style="text-decoration: none;">
                         <span class="icon">➜</span>
                         <span class="text">Ver Contas</span>
+                    </a>
+                    <a href="/listar-agencias" class="card-btn alt-btn" style="text-decoration: none;">
+                        <span class="icon">➜</span>
+                        <span class="text">Ver Agências</span>
                     </a>
                     <a href="/dashboard" class="card-btn alt-btn" style="text-decoration: none;">
                         <span class="icon">➜</span>
@@ -50,13 +65,13 @@
                 </div>
             </section>
 
-            <!-- Seção de operações financeiras ebaa -->
+            <!-- Seção de Operações Financeiras -->
             <section class="panel">
                 <h2 class="panel-title">Operações Financeiras</h2>
                 <div class="grid">
                     <a href="/?modal=transferencia" class="card-btn" style="text-decoration: none;">
                         <span class="icon">⇄</span>
-                        <span class="text">Transferência</span>
+                        <span class="text">Transferência PIX</span>
                     </a>
                     <a href="/?modal=deposito" class="card-btn" style="text-decoration: none;">
                         <span class="icon">↓</span>
@@ -68,144 +83,148 @@
                     </a>
                 </div>
             </section>
-        
-        <!-- Seção de Sistema -->
-        <section class="panel">
-            <h2 class="panel-title">Sistema</h2>
-            <div class="grid">
-                <!-- Usamos um form com POST por segurança, já que vai alterar arquivos no servidor -->
-                <form action="/salvar-dados" method="POST" style="width: 100%; display: flex;">
-                    <button type="submit" class="card-btn" style="width: 100%; border: 1px solid #8bff9d; background: transparent; cursor: pointer; color: #e0e0e0; font-family: inherit;">
-                        <span class="icon">💾</span>
-                        <span class="text">Salvar Dados no JSON</span>
-                    </button>
-                </form>
-            </div>
-        </section>
+
+            <!-- Seção de Sistema -->
+            <section class="panel">
+                <h2 class="panel-title">Sistema</h2>
+                <div class="grid">
+                    <form action="/salvar-dados" method="POST" style="width: 100%; display: flex;">
+                        <button type="submit" class="card-btn btn-sistema">
+                            <span class="icon">💾</span>
+                            <span class="text">Salvar Dados no JSON</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
         </main>
     </div>
 
-<div class="modal-overlay {% if modal_aberto == 'transferencia' %}ativo{% endif %}">
-    <section class="panel form-panel modal-content">
-        <h2 class="panel-title">Nova Transferência</h2>
+    <!-- Modal Transferência PIX -->
+    <div class="modal-overlay {% if modal_aberto == 'transferencia' %}ativo{% endif %}">
+        <section class="panel form-panel modal-content">
+            <h2 class="panel-title">Nova Transferência PIX</h2>
 
-        <!-- Bloco Python/Jinja para mostrar mensagens (Flash) -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-            {% for category, message in messages %}
-                <div class="alerta {{ category }}">{{ message }}</div>
-            {% endfor %}
+            {% if modal_aberto == 'transferencia' %}
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
             {% endif %}
-        {% endwith %}
-        
-        <form action="/transferencia" method="POST" class="form-container">
-            <div class="input-group">
-                <label for="id-pagador">Pagador</label>
-                <div class="currency-wrapper">
-                    <span class="currency-symbol">ID:</span>
-                    <input type="number" id="id-pagador" name="id-pagador" placeholder="Digite o Id" step="1" min="0" required>
+
+            <form action="/pix" method="POST" class="form-container">
+                <div class="input-group">
+                    <label for="num-pagador">Conta Pagadora</label>
+                    <div class="currency-wrapper">
+                        <span class="currency-symbol">Nº</span>
+                        <input type="text" id="num-pagador" name="num-pagador" placeholder="Ex: 10020-3" required>
+                    </div>
                 </div>
-            </div>
 
-            <div class="input-group">
-                <label for="id-receptor">Receptor</label>
-                <div class="currency-wrapper">
-                    <span class="currency-symbol">ID:</span>
-                    <input type="number" id="id-receptor" name="id-receptor" placeholder="Digite o Id" step="1" min="0" required>
+                <div class="input-group">
+                    <label for="chave-pix">Chave PIX do Receptor</label>
+                    <div class="currency-wrapper">
+                        <span class="currency-symbol">PIX</span>
+                        <input type="text" id="chave-pix" name="chave-pix" class="input-prefixo-largo" placeholder="CPF, e-mail ou telefone" required>
+                    </div>
                 </div>
-            </div>
 
-            <div class="input-group">
-                <label for="valor">Valor</label>
-                <div class="currency-wrapper">
-                    <span class="currency-symbol">R$</span>
-                    <input type="number" id="valor" name="valor" placeholder="0.00" step="0.01" min="0" required>
+                <div class="input-group">
+                    <label for="pix-valor">Valor</label>
+                    <div class="currency-wrapper">
+                        <span class="currency-symbol">R$</span>
+                        <input type="number" id="pix-valor" name="valor" placeholder="0.00" step="0.01" min="0.01" required>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="form-actions">
-                <a href="/" class="btn btn-cancelar" style="text-decoration: none; display: inline-block;">Cancelar</a>
-                <button type="submit" class="btn btn-salvar">Transferir</button>
-            </div>
-        </form>
-    </section>
-</div>
 
-<div class="modal-overlay {% if modal_aberto == 'saque' %}ativo{% endif %}">
-    <section class="panel form-panel modal-content">
-        <h2 class="panel-title">Novo Saque</h2>
+                <div class="form-actions">
+                    <a href="/" class="btn btn-cancelar">Cancelar</a>
+                    <button type="submit" class="btn btn-salvar">Transferir</button>
+                </div>
+            </form>
+        </section>
+    </div>
 
-        <!-- Bloco Python/Jinja para mostrar mensagens (Flash) -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-            {% for category, message in messages %}
-                <div class="alerta {{ category }}">{{ message }}</div>
-            {% endfor %}
+    <!-- Modal Saque -->
+    <div class="modal-overlay {% if modal_aberto == 'saque' %}ativo{% endif %}">
+        <section class="panel form-panel modal-content">
+            <h2 class="panel-title">Novo Saque</h2>
+
+            {% if modal_aberto == 'saque' %}
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
             {% endif %}
-        {% endwith %}
-        
-        <form action="/saque" method="POST" class="form-container">
-            <div class="input-group">
-                <label for="id-conta">Conta</label>
-                <div class="currency-wrapper">
-                    <span class="currency-symbol">ID:</span>
-                    <input type="number" id="id-conta" name="id-conta" placeholder="Digite o Id" step="1" min="0" required>
+
+            <form action="/saque" method="POST" class="form-container">
+                <div class="input-group">
+                    <label for="saque-num-conta">Número da Conta</label>
+                    <div class="currency-wrapper">
+                        <span class="currency-symbol">Nº</span>
+                        <input type="text" id="saque-num-conta" name="num-conta" placeholder="Ex: 10020-3" required>
+                    </div>
                 </div>
-            </div>
 
-            <div class="input-group">
-                <label for="valor">Valor</label>
-                <div class="currency-wrapper">
-                    <span class="currency-symbol">R$</span>
-                    <input type="number" id="valor" name="valor" placeholder="0.00" step="0.01" min="0" required>
+                <div class="input-group">
+                    <label for="saque-valor">Valor</label>
+                    <div class="currency-wrapper">
+                        <span class="currency-symbol">R$</span>
+                        <input type="number" id="saque-valor" name="valor" placeholder="0.00" step="0.01" min="0.01" required>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="form-actions">
-                <a href="/" class="btn btn-cancelar" style="text-decoration: none; display: inline-block;">Cancelar</a>
-                <button type="submit" class="btn btn-salvar">Sacar</button>
-            </div>
-        </form>
-    </section>
-</div>
 
-<div class="modal-overlay {% if modal_aberto == 'deposito' %}ativo{% endif %}">
-    <section class="panel form-panel modal-content">
-        <h2 class="panel-title">Novo Depósito</h2>
+                <div class="form-actions">
+                    <a href="/" class="btn btn-cancelar">Cancelar</a>
+                    <button type="submit" class="btn btn-salvar">Sacar</button>
+                </div>
+            </form>
+        </section>
+    </div>
 
-        <!-- Bloco Python/Jinja para mostrar mensagens (Flash) -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-            {% for category, message in messages %}
-                <div class="alerta {{ category }}">{{ message }}</div>
-            {% endfor %}
+    <!-- Modal Depósito -->
+    <div class="modal-overlay {% if modal_aberto == 'deposito' %}ativo{% endif %}">
+        <section class="panel form-panel modal-content">
+            <h2 class="panel-title">Novo Depósito</h2>
+
+            {% if modal_aberto == 'deposito' %}
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
             {% endif %}
-        {% endwith %}
-        
-        <form action="/deposito" method="POST" class="form-container">
-            <div class="input-group">
-                <label for="id-conta">Conta</label>
-                <div class="currency-wrapper">
-                    <span class="currency-symbol">ID:</span>
-                    <input type="number" id="id-conta" name="id-conta" placeholder="Digite o Id" step="1" min="0" required>
-                </div>
-            </div>
 
-            <div class="input-group">
-                <label for="valor">Valor</label>
-                <div class="currency-wrapper">
-                    <span class="currency-symbol">R$</span>
-                    <input type="number" id="valor" name="valor" placeholder="0.00" step="0.01" min="0" required>
+            <form action="/deposito" method="POST" class="form-container">
+                <div class="input-group">
+                    <label for="deposito-num-conta">Número da Conta</label>
+                    <div class="currency-wrapper">
+                        <span class="currency-symbol">Nº</span>
+                        <input type="text" id="deposito-num-conta" name="num-conta" placeholder="Ex: 10020-3" required>
+                    </div>
                 </div>
-            </div>
-            
-            <div class="form-actions">
-                <a href="/" class="btn btn-cancelar" style="text-decoration: none; display: inline-block;">Cancelar</a>
-                <button type="submit" class="btn btn-salvar">Depositar</button>
-            </div>
-        </form>
-    </section>
-</div>
 
+                <div class="input-group">
+                    <label for="deposito-valor">Valor</label>
+                    <div class="currency-wrapper">
+                        <span class="currency-symbol">R$</span>
+                        <input type="number" id="deposito-valor" name="valor" placeholder="0.00" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="/" class="btn btn-cancelar">Cancelar</a>
+                    <button type="submit" class="btn btn-salvar">Depositar</button>
+                </div>
+            </form>
+        </section>
+    </div>
 </body>
 </html>

@@ -2,13 +2,13 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
     <div class="app-container">
-        <!-- Cabeçalho com botão de voltar para o menu -->
         <header class="header header-small">
             <h1 class="logo">CDMP <span>Bank</span></h1>
             <a href="/" class="back-btn" style="text-decoration: none;">← Voltar</a>
@@ -17,7 +17,7 @@
         <main class="dashboard">
             <section class="panel wide-panel">
                 <h2 class="panel-title">Dashboard Completo</h2>
-                
+
                 <!-- Cards de Métricas -->
                 <div class="stats-grid">
                     <div class="stat-card">
@@ -44,19 +44,18 @@
                         <span class="stat-label">Saldo Médio</span>
                         <span class="stat-value">R$ {{ "%.2f"|format(saldoMedio) }}</span>
                     </div>
-                
 
-                <!-- Gráfico de Pizza -->
-                <div class="chart-section">
-                    <div class="chart-info">
-                        <h3>Distribuição de Contas</h3>
-                            <div class="pie-chart" style="--perc-1: {{ porcCorrente }}%; --perc-2: {{ porcPoupanca }}%;"></div>
+                    <!-- Gráfico Donut -->
+                    <div class="chart-section">
+                        <div class="pie-chart" style="--perc-1: {{ porcCorrente }}%;"></div>
+                        <div class="chart-info">
+                            <h3>Distribuição de Contas</h3>
+                            <ul class="chart-legend">
+                                <li><span class="dot dot-corrente"></span> Corrente ({{ "%.2f"|format(porcCorrente) }}%)</li>
+                                <li><span class="dot dot-poupanca"></span> Poupança ({{ "%.2f"|format(porcPoupanca) }}%)</li>
+                            </ul>
+                        </div>
                     </div>
-                    <ul class="chart-legend">
-                        <li><span class="dot dot-corrente"></span> Corrente ({{ "%.2f"|format(porcCorrente) }}%)</li>
-                        <li><span class="dot dot-poupanca"></span> Poupança ({{ "%.2f"|format(porcCorrente - porcPoupanca) }}%)</li>
-                    </ul>
-                </div>
                 </div>
             </section>
         </main>
