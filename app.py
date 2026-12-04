@@ -4,6 +4,7 @@ from models.contas import ContaCorrente, ContaPoupanca
 from models.clientes import Cliente
 from models.agencia import Agencia
 from datetime import date
+from decimal import Decimal, InvalidOperation
 
 ######### FUNÇÕES ÚTEIS #########
 # verificador de cpf
@@ -17,6 +18,45 @@ def verificarCpf(cpf):
         resto = soma % 11
         return (resto < 2 and int(digitos[limite]) == 0) or (resto >= 2 and int(digitos[limite]) == 11 - resto)
     return verificaAte(9, digitos) and verificaAte(10, digitos)
+
+# procura uma conta aceitando pequenas diferenças de digitação:
+# espaços nas pontas, número sem o hífen ("100203") ou só a base ("10020")
+def buscar_conta(numero):
+    numero = str(numero).strip().replace(' ', '')
+    if not numero:
+        return None
+    conta = dict_contas.get(numero)
+    if conta:
+        return conta
+    if numero.isdigit():
+        for chave, conta in dict_contas.items():
+            if chave.replace('-', '') == numero or chave.startswith(numero + '-'):
+                return conta
+    return None
+
+# converte o texto digitado em valor em reais. Devolve (valor, mensagem_de_erro).
+# Aceita "10.50" e "10,50" e recusa texto, nan/inf, zero, negativo e mais de 2 casas
+def ler_valor(texto):
+    texto = str(texto or '').upper().replace('R$', '').replace(' ', '')
+    if not texto:
+        return None, "informe o valor da transferência."
+    if ',' in texto:  # formato brasileiro: 1.234,56
+        texto = texto.replace('.', '').replace(',', '.')
+    try:
+        valor = Decimal(texto)
+        if not valor.is_finite():
+            raise InvalidOperation
+        if valor <= 0:
+            return None, "o valor da transferência deve ser maior que zero."
+        # mais de 2 casas decimais: pode ser alguém escrevendo mil como "1.500"
+        if valor.as_tuple().exponent < -2:
+            return None, ("o valor deve ter no máximo 2 casas decimais (centavos). "
+                          "Não use ponto para separar milhar: para R$ 1.500,00 digite 1500 ou 1500,00.")
+        if valor > Decimal('1000000000'):
+            return None, "valor acima do limite permitido para uma transferência."
+    except InvalidOperation:
+        return None, "valor inválido. Digite apenas números, por exemplo 150.50"
+    return float(valor), None
 
 # criando dicionarios com os objetos
 dict_agencias = {}
@@ -394,19 +434,33 @@ def dashboard():
 def pix():
     try:
         # pega os valores
-        num_pagador = str(request.form.get('num-pagador'))
-        pix_receptor = str(request.form.get('chave-pix'))
-        valor = float(request.form.get('valor'))
+        num_pagador = str(request.form.get('num-pagador', '')).strip()
+        pix_receptor = str(request.form.get('chave-pix', '')).strip()
 
-        # verificar se o valor não é zero ou menor
-        if valor <= 0:
-            flash("Erro: o valor da transferência deve ser maior que zero.", "erro")
+        # campos em branco
+        if not num_pagador:
+            flash("Erro: informe o número da conta pagadora.", "erro")
+            return redirect('/?modal=transferencia')
+        if not pix_receptor:
+            flash("Erro: informe a chave PIX de quem vai receber.", "erro")
+            return redirect('/?modal=transferencia')
+
+        # valor: texto, vírgula, nan/inf, zero, negativo, centavos a mais...
+        valor, erro_valor = ler_valor(request.form.get('valor'))
+        if erro_valor:
+            flash(f"Erro: {erro_valor}", "erro")
             return redirect('/?modal=transferencia')
 
         # verifica se o pagador existe
-        conta_pagadora = dict_contas.get(num_pagador)
+        conta_pagadora = buscar_conta(num_pagador)
         if not conta_pagadora:
-            flash("Erro: O número de conta informado não consta no cadastro.", "erro")
+            flash(f"Erro: a conta pagadora '{num_pagador}' não foi encontrada. "
+                  "Confira o número (exemplo: 10020-3).", "erro")
+            return redirect('/?modal=transferencia')
+
+        # só conta corrente possui chave/transferência pix
+        if not isinstance(conta_pagadora, ContaCorrente):
+            flash("Erro: apenas contas correntes podem realizar transferências PIX.", "erro")
             return redirect('/?modal=transferencia')
 
         # transferência
@@ -414,12 +468,17 @@ def pix():
 
         # caso tenha dado errado
         if not status:
+            # o usuário pode ter digitado o número de uma conta no lugar da chave
+            if msg.startswith("Chave pix inexistente") and buscar_conta(pix_receptor):
+                msg = ("Isso parece um número de conta. O PIX usa a chave cadastrada "
+                       "(CPF, e-mail ou telefone) de quem vai receber.")
             flash(f"Erro: {msg}", "erro")
             return redirect('/?modal=transferencia')
-        
+
         # sucesso
-        flash("Transferência realizada com sucesso!", "sucesso")
-        return redirect('/?modal=transferencia')       
+        valor_br = f"{valor:.2f}".replace('.', ',')
+        flash(f"Transferência de R$ {valor_br} para a chave {pix_receptor} realizada com sucesso!", "sucesso")
+        return redirect('/?modal=transferencia')
     except Exception as e:
         flash(f"Erro interno: {str(e)}", "erro")
         return redirect('/?modal=transferencia')
@@ -486,4 +545,3 @@ def salvar():
 
 if __name__ == '__main__':
     app.run(debug=True)
-

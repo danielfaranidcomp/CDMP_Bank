@@ -1,4 +1,21 @@
+import re
 from abc import ABC, abstractmethod
+
+
+def normalizar_chave(chave):
+    """Padroniza uma chave pix para comparação, ignorando diferenças de digitação:
+    espaços nas pontas, maiúsculas em e-mail e pontuação em CPF/telefone."""
+    texto = str(chave).strip()
+    if '@' in texto:
+        return texto.lower()
+    # só dígitos e símbolos de CPF/telefone -> compara apenas os números
+    if re.fullmatch(r'[\d\s().+\-]+', texto):
+        digitos = re.sub(r'\D', '', texto)
+        # telefone digitado com código do país (+55)
+        if len(digitos) == 13 and digitos.startswith('55'):
+            digitos = digitos[2:]
+        return digitos
+    return texto.lower()
 
 class Conta(ABC):
     _ultimo_numero = 10000
@@ -107,8 +124,32 @@ class ContaCorrente(Conta):
             return True
         return False
 
+    @staticmethod
+    def achar_conta_por_pix(chave):
+        # devolve a conta dona da chave pix, ou None se a chave não existir.
+        # Aceita a chave exatamente como cadastrada ou digitada de outro jeito
+        # (CPF sem pontos, telefone com +55, e-mail em maiúsculas, espaços...).
+        chave = str(chave).strip()
+        conta = ContaCorrente.relacao_chaves_pix.get(chave)
+        if conta:
+            return conta
+        alvo = normalizar_chave(chave)
+        if not alvo:
+            return None
+        achadas = {}
+        for chave_cadastrada, conta_cadastrada in ContaCorrente.relacao_chaves_pix.items():
+            if normalizar_chave(chave_cadastrada) == alvo:
+                achadas[conta_cadastrada.numero] = conta_cadastrada
+        if len(achadas) > 1:
+            raise ValueError("Mais de uma conta combina com essa chave. "
+                             "Digite a chave completa, com pontos, traços e parênteses.")
+        return next(iter(achadas.values()), None)
+
     def transferenciaPix(self, valor, data, chave):
-        conta_receptor = self.achar_conta_por_pix(chave)
+        try:
+            conta_receptor = self.achar_conta_por_pix(chave)
+        except ValueError as erro:
+            return False, str(erro)
         if conta_receptor is self:
             return False, "Impossível transferir para a mesma conta"
         # verifica se a chave pix existe
@@ -116,7 +157,7 @@ class ContaCorrente(Conta):
             return False, "Chave pix inexistente."
         # verifica se é possível o saque e já faz ele
         if self.sacar(valor, data, pix=True):
-            conta_receptor.deposito(valor, data, pix=True) # e tome o pix
+            conta_receptor.depositar(valor, data, pix=True) # e tome o pix
             return True, "Sucesso"
         return False, "Saldo insuficiente"
 
