@@ -20,7 +20,7 @@ def normalizar_chave(chave):
 class Conta(ABC):
     _ultimo_numero = 10000
 
-    def __init__(self, saldo, agencia, extrato=None, numero=None):
+    def __init__(self, saldo, cliente, agencia, extrato=None, numero=None):
         if numero:
             self._numero = numero
             base = int(numero.split('-')[0])
@@ -30,6 +30,7 @@ class Conta(ABC):
             Conta._ultimo_numero += 1
             self._numero = f'{Conta._ultimo_numero}-{Conta._ultimo_numero % 9}'
 
+        self._cliente = cliente
         self._saldo = saldo
         self._agencia = agencia
         self._extrato = list(extrato) if extrato else []
@@ -58,6 +59,10 @@ class Conta(ABC):
     def agencia(self):
         return self._agencia
 
+    @property
+    def cliente(self):
+        return self._cliente
+
     def emitirExtrato(self):
         return self._extrato.copy()
 
@@ -77,9 +82,9 @@ class Conta(ABC):
 class ContaCorrente(Conta):
     relacao_chaves_pix = {}
 
-    def __init__(self, saldo, agencia, limite_cheque_especial, 
+    def __init__(self, saldo, cliente, agencia, limite_cheque_especial, 
                  tarifa_mensal, chaves_pix=None, numero=None, extrato=None):
-        super().__init__(saldo, agencia, numero=numero, extrato=extrato)
+        super().__init__(saldo, cliente, agencia, numero=numero, extrato=extrato)
         self.__limite_cheque_especial = limite_cheque_especial
         self.__tarifa_mensal = tarifa_mensal
         if chaves_pix:
@@ -186,8 +191,8 @@ class ContaCorrente(Conta):
 
 
 class ContaPoupanca(Conta):
-    def __init__(self, saldo, agencia, taxa_rendimento, numero=None, extrato=None):
-        super().__init__(saldo, agencia, numero=numero, extrato=extrato)
+    def __init__(self, saldo, cliente, agencia, taxa_rendimento, numero=None, extrato=None):
+        super().__init__(saldo, cliente, agencia, numero=numero, extrato=extrato)
         self.__taxa_rendimento = taxa_rendimento
 
     def sacar(self, valor, data):

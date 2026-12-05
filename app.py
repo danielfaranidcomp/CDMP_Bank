@@ -19,6 +19,14 @@ def verificarCpf(cpf):
         return (resto < 2 and int(digitos[limite]) == 0) or (resto >= 2 and int(digitos[limite]) == 11 - resto)
     return verificaAte(9, digitos) and verificaAte(10, digitos)
 
+def cpf_no_molde(cpf):
+    if len(cpf != 14):
+        cpf = list(cpf)
+        for i in [3, 7, 11]: # colocar os pontos e o hifen pro dígito verificador
+            cpf.insert(i, '-' if i == 11 else '.')
+        cpf = "".join(cpf)
+    return cpf
+
 # procura uma conta aceitando pequenas diferenças de digitação:
 # espaços nas pontas, número sem o hífen ("100203") ou só a base ("10020")
 def buscar_conta(numero):
@@ -86,11 +94,11 @@ def inicializa_json():
                 # terceira "hierarquia": contas
                 for conta in cliente["contas"]:
                     if conta["tipo"] == "ContaCorrente":
-                        nova_conta = ContaCorrente(conta["saldo"], conta["agencia"], conta["limiteChequeEspecial"],
+                        nova_conta = ContaCorrente(conta["saldo"], novo_cliente, conta["agencia"], conta["limiteChequeEspecial"],
                                                 conta["tarifaMensal"], chaves_pix=conta["chavesPix"], 
                                                 extrato=conta["transacoes"], numero=conta["numero"])
                     else:
-                        nova_conta = ContaPoupanca(conta["saldo"], conta["agencia"], conta["taxaRendimento"], 
+                        nova_conta = ContaPoupanca(conta["saldo"], novo_cliente, conta["agencia"], conta["taxaRendimento"], 
                                                     extrato=conta["transacoes"], numero=conta["numero"])    
                     # add cada objeto
                     dict_contas[conta["numero"]] = nova_conta
@@ -128,7 +136,7 @@ def cadastroCliente():
         try:
             # pega os dados
             nome = str(request.form.get('nome')).title().strip()
-            cpf = str(request.form.get('cpf')).strip()
+            cpf = cpf_no_molde(str(request.form.get('cpf')).strip())
             telefone = str(request.form.get('telefone')).strip()
             email = str(request.form.get('email')).strip()
 
@@ -156,7 +164,7 @@ def cadastroCliente():
 def cadastroConta():
     if request.method == 'POST':
         try:
-            cpf = str(request.form.get('cpf-cliente'))
+            cpf = cpf_no_molde(str(request.form.get('cpf-cliente')))
             saldo = float(request.form.get('saldo'))
             tipo = str(request.form.get('tipo'))
             num_agencia = str(request.form.get('num-agencia'))
@@ -173,10 +181,10 @@ def cadastroConta():
             if tipo == 'Corrente':
                 limite_cheque_especial = float(request.form.get('limite-cheque-especial'))
                 tarifa_mensal = float(request.form.get('tarifa-mensal'))
-                nova_conta = ContaCorrente(saldo, agencia.numero, limite_cheque_especial, tarifa_mensal)
+                nova_conta = ContaCorrente(saldo, cliente, agencia.numero, limite_cheque_especial, tarifa_mensal)
             else:
                 taxa_rendimento = float(request.form.get('taxa-rendimento'))
-                nova_conta = ContaPoupanca(saldo, agencia.numero, taxa_rendimento)
+                nova_conta = ContaPoupanca(saldo, cliente, agencia.numero, taxa_rendimento)
 
             # faz as adições
             dict_contas[nova_conta.numero] = nova_conta
@@ -382,13 +390,13 @@ def resgateTotal(numero):
 @app.route('/excluir-conta/<numero>', methods=['POST'])
 def excluirConta(numero):
     try:
-        dict_contas[numero].removerConta(dict_contas[numero])
+        dict_contas[numero].cliente.removerConta(numero)
         del dict_contas[numero]
         flash(f"Sucesso: Conta de numero {numero} removida do sistema!", "sucesso")
-        return redirect('/listar-contas.html')
+        return redirect('/listar-contas')
     except Exception as e:
         flash(f"Erro interno: {str(e)}", "erro")
-        return redirect('/listar-contas.html')
+        return redirect('/listar-contas')
 
 
 @app.route('/listar-agencias')

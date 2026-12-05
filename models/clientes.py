@@ -1,10 +1,13 @@
 class Cliente:
+    registros = {}
+
     def __init__(self, nome, cpf, telefone, email, contas=None):
         self._nome = nome
         self._cpf = cpf
         self._telefone = telefone
         self._email = email
         self._contas = list(contas) if contas else []
+        Cliente.registros[cpf] = self
 
     @property
     def nome(self):
