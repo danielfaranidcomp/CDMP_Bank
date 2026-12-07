@@ -3,20 +3,169 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <title>Dashboard — CDMP Bank</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .app-container {
+            max-width: 1480px;
+        }
+
+        /* Cabeçalho moderno estilo fintech */
+        .header.header-small {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .brand-badge {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            padding: 0.28rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(34, 197, 94, 0.14);
+            color: #4ade80;
+            border: 1px solid rgba(74, 222, 128, 0.28);
+        }
+
+        .back-btn-modern {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.55rem 1rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-decoration: none;
+            color: inherit;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+
+        .back-btn-modern:hover {
+            background: rgba(255, 255, 255, 0.11);
+            border-color: rgba(255, 255, 255, 0.24);
+            transform: translateY(-1px);
+        }
+
+        .panel-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .panel-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .panel-subtitle {
+            font-size: 0.85rem;
+            opacity: 0.7;
+        }
+
+        .currency-switcher {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            padding: 0.3rem;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .currency-btn {
+            padding: 0.42rem 0.75rem;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: inherit;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            opacity: 0.75;
+            transition: background 0.15s ease, opacity 0.15s ease;
+        }
+
+        .currency-btn:hover {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .currency-btn.active {
+            opacity: 1;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        /* Mantém espaço amplo para números grandes sem cortar */
+        .stat-card-total,
+        .stat-card-destaque {
+            grid-column: span 2;
+        }
+
+        .stat-value {
+            font-size: clamp(0.9rem, 1.25vw, 1.35rem);
+            white-space: nowrap;
+        }
+
+        .stat-card-total .stat-value {
+            font-size: clamp(1.15rem, 1.6vw, 1.75rem);
+        }
+
+        @media (max-width: 900px) {
+            .stat-card-total,
+            .stat-card-destaque {
+                grid-column: span 1;
+            }
+        }
+    </style>
 </head>
 <body>
     <div class="app-container">
         <header class="header header-small">
-            <h1 class="logo">CDMP <span>Bank</span></h1>
-            <a href="/" class="back-btn" style="text-decoration: none;">← Voltar</a>
+            <div class="brand-group">
+                <h1 class="logo">CDMP <span>Bank</span></h1>
+                <span class="brand-badge">Visão Geral</span>
+            </div>
+            <a href="/" class="back-btn back-btn-modern">← Tela Inicial</a>
         </header>
 
         <main class="dashboard">
             <section class="panel wide-panel">
-                <h2 class="panel-title">Dashboard Completo</h2>
+                <div class="panel-header-row">
+                    <div class="panel-title-group">
+                        <h2 class="panel-title">Dashboard Completo</h2>
+                        <span class="panel-subtitle" id="subtitulo-moeda">Resumo consolidado de contas e saldos (BRL)</span>
+                    </div>
+
+                    <div class="currency-switcher" role="group" aria-label="Selecionar moeda">
+                        <button type="button" class="currency-btn active" data-moeda="BRL">BRL (R$)</button>
+                        <button type="button" class="currency-btn" data-moeda="USD">USD ($)</button>
+                        <button type="button" class="currency-btn" data-moeda="EUR">EUR (€)</button>
+                        <button type="button" class="currency-btn" data-moeda="GBP">GBP (£)</button>
+                    </div>
+                </div>
 
                 <!-- Cards de Métricas -->
                 <div class="stats-grid">
@@ -32,17 +181,17 @@
                         <span class="stat-label">Agências</span>
                         <span class="stat-value">{{ numAgencias }}</span>
                     </div>
-                    <div class="stat-card">
+                    <div class="stat-card stat-card-total">
                         <span class="stat-label">Saldo Total</span>
-                        <span class="stat-value highlight">R$ {{ "%.2f"|format(saldoTotal) }}</span>
+                        <span class="stat-value highlight moeda" data-valor="{{ saldoTotal }}">R$ {{ "%.2f"|format(saldoTotal) }}</span>
                     </div>
-                    <div class="stat-card">
+                    <div class="stat-card stat-card-destaque">
                         <span class="stat-label">Maior Saldo</span>
-                        <span class="stat-value">R$ {{ "%.2f"|format(maiorSaldo) }}</span>
+                        <span class="stat-value moeda" data-valor="{{ maiorSaldo }}">R$ {{ "%.2f"|format(maiorSaldo) }}</span>
                     </div>
-                    <div class="stat-card">
+                    <div class="stat-card stat-card-destaque">
                         <span class="stat-label">Saldo Médio</span>
-                        <span class="stat-value">R$ {{ "%.2f"|format(saldoMedio) }}</span>
+                        <span class="stat-value moeda" data-valor="{{ saldoMedio }}">R$ {{ "%.2f"|format(saldoMedio) }}</span>
                     </div>
 
                     <!-- Gráfico Donut -->
@@ -60,5 +209,64 @@
             </section>
         </main>
     </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+            // Valor de 1 unidade da moeda em BRL (ajuste aqui conforme desejar)
+            const TAXAS_EM_BRL = {
+                BRL: 1,
+                USD: 5.40,
+                EUR: 5.90,
+                GBP: 7.00
+            };
+
+            const LOCALE_MOEDA = {
+                BRL: { locale: "pt-BR", currency: "BRL" },
+                USD: { locale: "en-US", currency: "USD" },
+                EUR: { locale: "de-DE", currency: "EUR" },
+                GBP: { locale: "en-GB", currency: "GBP" }
+            };
+
+            const botoes = document.querySelectorAll(".currency-btn");
+            const subtitulo = document.getElementById("subtitulo-moeda");
+            const elementosMoeda = document.querySelectorAll(".moeda");
+
+            function atualizarMoeda(codigo) {
+                const taxa = TAXAS_EM_BRL[codigo] || 1;
+                const config = LOCALE_MOEDA[codigo] || LOCALE_MOEDA.BRL;
+                const formatador = new Intl.NumberFormat(config.locale, {
+                    style: "currency",
+                    currency: config.currency
+                });
+
+                elementosMoeda.forEach(el => {
+                    const raw = (el.dataset.valor || "").toString().trim().replace(",", ".");
+                    const valorBRL = Number(raw);
+                    if (raw !== "" && !Number.isNaN(valorBRL)) {
+                        const convertido = valorBRL / taxa;
+                        const formatado = formatador.format(convertido);
+                        el.textContent = formatado;
+                        el.title = formatado;
+                    }
+                });
+
+                if (subtitulo) {
+                    subtitulo.textContent = codigo === "BRL"
+                        ? "Resumo consolidado de contas e saldos (BRL)"
+                        : `Resumo consolidado convertido de BRL para ${codigo} (1 ${codigo} = R$ ${taxa.toFixed(2).replace(".", ",")})`;
+                }
+
+                botoes.forEach(btn => {
+                    btn.classList.toggle("active", btn.dataset.moeda === codigo);
+                });
+            }
+
+            botoes.forEach(btn => {
+                btn.addEventListener("click", () => atualizarMoeda(btn.dataset.moeda));
+            });
+
+            atualizarMoeda("BRL");
+        });
+    </script>
 </body>
 </html>
