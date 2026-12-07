@@ -1,4 +1,5 @@
 import re
+import math
 from abc import ABC, abstractmethod
 
 
@@ -35,8 +36,10 @@ class Conta(ABC):
         self._agencia = agencia
         self._extrato = list(extrato) if extrato else []
 
+    # ARRUMEI: o método abstrato era sacar(self, valor), mas as contas de verdade usam
+    # sacar(valor, data). A "regra" da classe base não batia com o que era usado.
     @abstractmethod
-    def sacar(self, valor):
+    def sacar(self, valor, data):
         pass
 
     @abstractmethod
@@ -67,9 +70,11 @@ class Conta(ABC):
         return self._extrato.copy()
 
     def depositar(self, valor, data, pix=False):
-        if valor <= 0:
+        # ARRUMEI: "valor <= 0" deixava passar nan e inf. Agora só aceita número de verdade e maior que zero.
+        if not math.isfinite(valor) or valor <= 0:
             raise ValueError("Erro! O valor deve ser maior que zero")
-        self._saldo += valor
+        # ARRUMEI: round(..., 2) pra não acumular erro de float (0.1 + 0.2 dava 0.30000000000000004)
+        self._saldo = round(self._saldo + valor, 2)
         if pix:
             self.add_extrato('PIX_RECEBIDO', valor, data)
         else:
@@ -77,6 +82,12 @@ class Conta(ABC):
 
     def add_extrato(self, tipo, valor, data):
         self._extrato.append({'tipo': tipo, 'valor': valor, 'data': data})
+
+    # ARRUMEI: método novo. Serve pra saber se já teve um lançamento desse tipo (ex: tarifa,
+    # rendimento) no mesmo mês, assim ninguém cobra/rende 10 vezes no mesmo dia.
+    def ja_lancado_no_mes(self, tipo, data):
+        mes = str(data)[:7]  # "2026-12"
+        return any(t['tipo'] == tipo and str(t['data'])[:7] == mes for t in self._extrato)
 
 
 class ContaCorrente(Conta):
@@ -101,13 +112,11 @@ class ContaCorrente(Conta):
         # se o valor for maior que o cheque especial e o saldo, dá erro
         if valor > self._saldo + self.__limite_cheque_especial:
            return False
-        # aqui é pra valores maiores que o saldo mas que o cheque especial cobre
-        if valor > self._saldo:
-            self.__limite_cheque_especial -= valor - self._saldo 
-            self._saldo = 0
-        else:
-            # último caso, valor menor que saldo
-            self._saldo -= valor
+        # ARRUMEI: antes, quando o saque passava do saldo, o código zerava o saldo e DIMINUÍA o
+        # limite do cheque especial pra sempre (mesmo depois de depositar, o limite não voltava).
+        # Agora o limite fica fixo e o saldo é que fica negativo. Quando a pessoa deposita,
+        # o saldo sobe de novo e o cheque especial "volta" sozinho.
+        self._saldo = round(self._saldo - valor, 2)
 
         # diferentes aparições no extrato caso seja pix ou saque
         if pix:
@@ -117,17 +126,36 @@ class ContaCorrente(Conta):
         return True
 
     def cobrarTarifaMensal(self, data):
-        if self.__tarifa_mensal > self._saldo:
-            raise ValueError(f"Erro: Saldo insuficiente.")
-        self._saldo -= self.__tarifa_mensal
+        # ARRUMEI: não deixa cobrar a tarifa duas vezes no mesmo mês
+        if self.ja_lancado_no_mes('PAGAMENTO', data):
+            raise ValueError("A tarifa deste mês já foi cobrada.")
+        # ARRUMEI: antes só olhava o saldo e ignorava o cheque especial (o saque já usava).
+        # Também tirei o "Erro:" duplicado da mensagem, que aparecia "Erro interno: Erro: ..."
+        if self.__tarifa_mensal > self._saldo + self.__limite_cheque_especial:
+            raise ValueError("Saldo insuficiente.")
+        self._saldo = round(self._saldo - self.__tarifa_mensal, 2)
         self.add_extrato('PAGAMENTO', self.__tarifa_mensal, data)
 
     def cadastrarChavePix(self, chave):
+        # ARRUMEI: antes só comparava o texto exato. Então "79999991111" e "(79) 99999-1111"
+        # (que são a MESMA chave) podiam ficar em contas diferentes, e uma chave de outra conta
+        # podia ser "roubada". Agora compara usando o normalizar_chave, igual o PIX faz.
+        alvo = normalizar_chave(chave)
+        for existente in ContaCorrente.relacao_chaves_pix:
+            if normalizar_chave(existente) == alvo:
+                return False
         if chave and chave not in self.__chaves_pix:
             self.__chaves_pix.append(chave)
             ContaCorrente.relacao_chaves_pix[chave] = self
             return True
         return False
+
+    # ARRUMEI: método novo. Tira do sistema todas as chaves PIX dessa conta (usado quando a
+    # conta é excluída, senão a chave continuava ativa e o PIX caía numa conta que não existe mais).
+    def removerTodasChavesPix(self):
+        for chave in [k for k, v in ContaCorrente.relacao_chaves_pix.items() if v is self]:
+            del ContaCorrente.relacao_chaves_pix[chave]
+        self.__chaves_pix = []
 
     @staticmethod
     def achar_conta_por_pix(chave):
@@ -200,22 +228,32 @@ class ContaPoupanca(Conta):
             return False
         if valor > self._saldo:
             return False
-        self._saldo -= valor
+        self._saldo = round(self._saldo - valor, 2)  # ARRUMEI: arredonda pra não acumular erro de float
         self.add_extrato('SAQUE', valor, data)
         return True
 
     def aplicarRendimento(self, data):
-        rendimento = self._saldo * self.__taxa_rendimento
-        self._saldo += rendimento
+        # ARRUMEI: não deixa aplicar o rendimento duas vezes no mesmo mês
+        if self.ja_lancado_no_mes('RENDIMENTO', data):
+            raise ValueError("O rendimento deste mês já foi aplicado.")
+        # ARRUMEI: arredonda o rendimento pra 2 casas (antes ficava tipo 12.345678901)
+        rendimento = round(self._saldo * self.__taxa_rendimento, 2)
+        self._saldo = round(self._saldo + rendimento, 2)
         self.add_extrato("RENDIMENTO", rendimento, data)
 
-    def resgateTotal(self):
+    def resgateTotal(self, data):
+        # ARRUMEI: antes era resgateTotal(self) e chamava sacar(saldo) sem passar a
+        # data. Só que o sacar() exige valor E data, então dava TypeError. Agora o
+        # método recebe a data e repassa pro sacar().
         saldo = self._saldo
-        self.sacar(saldo)
+        if saldo <= 0:
+            # sem saldo não tem o que resgatar (assim não cai "resgate de R$ 0,00" no extrato)
+            raise ValueError("Não há saldo para resgatar.")
+        self.sacar(saldo, data)
         return saldo
 
     def consultar_projecao(self, meses):
-        return self._saldo * ((1 + self.__taxa_rendimento) ** meses)
+        return round(self._saldo * ((1 + self.__taxa_rendimento) ** meses), 2)  # ARRUMEI: arredondado
 
     def retornarTipo(self):
         return 'Poupança'
@@ -230,6 +268,6 @@ class ContaPoupanca(Conta):
             "transacoes": self.emitirExtrato()
         }
 
-    @property
+    @propertyS
     def taxa_rendimento(self):
         return self.__taxa_rendimento

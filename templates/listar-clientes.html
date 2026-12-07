@@ -71,10 +71,10 @@
                                 </td>
                                 <td>
                                     <div class="action-buttons">
-                                        <a href="/listar-clientes?editar={{ cliente.cpf }}{% if busca %}&busca={{ busca }}{% endif %}" class="btn-acao">
+                                        <a href="/listar-clientes?editar={{ cliente.cpf }}{% if busca %}&busca={{ busca|urlencode }}{% endif %}" class="btn-acao">
                                             Editar
                                         </a>
-                                        <form action="/excluir-cliente/{{ cliente.cpf }}" method="POST" style="display:inline;">
+                                        <form action="/excluir-cliente/{{ cliente.cpf }}" method="POST" style="display:inline;" onsubmit="return confirm('Excluir {{ cliente.nome }} e todas as contas dele? Isso não pode ser desfeito.');">
                                             <button type="submit" class="btn-excluir">Excluir</button>
                                         </form>
                                     </div>
@@ -92,7 +92,6 @@
         </main>
     </div>
 
-    <!-- Modal de Edição renderizado pelo Jinja quando ?editar=CPF está na URL -->
     {% if cliente_editar %}
     <div class="modal-overlay ativo">
         <section class="panel form-panel modal-content">
@@ -116,7 +115,7 @@
                 </div>
 
                 <div class="form-actions">
-                    <a href="/listar-clientes{% if busca %}?busca={{ busca }}{% endif %}" class="btn btn-cancelar">Cancelar</a>
+                    <a href="/listar-clientes{% if busca %}?busca={{ busca|urlencode }}{% endif %}" class="btn btn-cancelar">Cancelar</a>
                     <button type="submit" class="btn btn-salvar">Salvar Alterações</button>
                 </div>
             </form>

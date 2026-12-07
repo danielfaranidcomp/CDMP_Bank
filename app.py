@@ -20,12 +20,13 @@ def verificarCpf(cpf):
     return verificaAte(9, digitos) and verificaAte(10, digitos)
 
 def cpf_no_molde(cpf):
-    if len(cpf != 14):
-        cpf = list(cpf)
-        for i in [3, 7, 11]: # colocar os pontos e o hifen pro dígito verificador
-            cpf.insert(i, '-' if i == 11 else '.')
-        cpf = "".join(cpf)
-    return cpf
+    # CORRIGIDO (erro 1): antes era `if len(cpf != 14):` -> `cpf != 14` virava um
+    # booleano e len(bool) dava TypeError, quebrando todo cadastro de cliente/conta.
+    # Agora: tira tudo que não é dígito e formata como 000.000.000-00.
+    digitos = ''.join(c for c in str(cpf) if c.isdigit())
+    if len(digitos) != 11:
+        return str(cpf)  # deixa como veio; verificarCpf() vai recusar
+    return f"{digitos[:3]}.{digitos[3:6]}.{digitos[6:9]}-{digitos[9:]}"
 
 # procura uma conta aceitando pequenas diferenças de digitação:
 # espaços nas pontas, número sem o hífen ("100203") ou só a base ("10020")
@@ -548,7 +549,7 @@ def saque():
 def salvar():
     finaliza_json()
     flash("Dados salvos com sucesso!", "sucesso")
-    return redirect('/')   
+    return redirect(g'/')   
 
 
 if __name__ == '__main__':
