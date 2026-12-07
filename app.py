@@ -549,7 +549,7 @@ def saque():
 def salvar():
     finaliza_json()
     flash("Dados salvos com sucesso!", "sucesso")
-    return redirect(g'/')   
+    return redirect('/')   
 
 
 if __name__ == '__main__':
