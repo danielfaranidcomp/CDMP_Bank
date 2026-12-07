@@ -3,13 +3,13 @@ import json
 import os
 import re
 from pathlib import Path
-from datetime import date
 from decimal import Decimal, InvalidOperation
 
 from flask import Flask, render_template, request, flash, redirect
 from models.contas import Conta, ContaCorrente, ContaPoupanca
 from models.clientes import Cliente
 from models.agencia import Agencia
+from models.transacoes import Transacoes
 
 
 ######### FUNÇÕES ÚTEIS #########
@@ -170,6 +170,9 @@ def inicializa_json():
                 )
 
                 for conta in cliente["contas"]:
+                    transacoes = [
+                        Transacoes(trans["tipo"], trans["valor"], data=trans["data"]) for trans in conta["transacoes"]
+                        ]
                     tipo = conta["tipo"]
 
                     if conta["numero"] in dict_contas:
@@ -185,7 +188,7 @@ def inicializa_json():
                             limite_cheque_especial=conta["limiteChequeEspecial"],
                             tarifa_mensal=conta["tarifaMensal"],
                             chaves_pix=conta.get("chavesPix", []),
-                            extrato=conta.get("transacoes", []),
+                            extrato=transacoes,
                             numero=conta["numero"]
                         )
 
@@ -195,7 +198,7 @@ def inicializa_json():
                             cliente=novo_cliente,
                             agencia=conta["agencia"],
                             taxa_rendimento=conta["taxaRendimento"],
-                            extrato=conta.get("transacoes", []),
+                            extrato=transacoes,
                             numero=conta["numero"]
                         )
 
@@ -574,7 +577,7 @@ def cobrarTarifa(numero):
             flash("Erro: tarifa mensal disponível somente para contas correntes.", "erro")
 
         else:
-            conta.cobrarTarifaMensal(str(date.today()))
+            conta.cobrarTarifaMensal()
             flash("Sucesso: tarifa mensal cobrada com sucesso.", "sucesso")
 
     except Exception as e:
@@ -595,7 +598,7 @@ def aplicarRendimento(numero):
             flash("Erro: rendimento disponível somente para contas poupança.", "erro")
 
         else:
-            conta.aplicarRendimento(str(date.today()))
+            conta.aplicarRendimento()
             flash("Sucesso: rendimento aplicado com sucesso.", "sucesso")
 
     except Exception as e:
@@ -616,7 +619,7 @@ def resgateTotal(numero):
             flash("Erro: o resgate total está disponível somente para contas poupança.", "erro")
 
         else:
-            conta.resgateTotal(str(date.today()))
+            conta.resgateTotal()
             flash("Sucesso: saldo integral resgatado com sucesso.", "sucesso")
 
     except Exception as e:
@@ -737,7 +740,6 @@ def pix():
 
         status, msg = conta_pagadora.transferenciaPix(
             valor,
-            str(date.today()),
             pix_receptor
         )
 
@@ -780,7 +782,7 @@ def deposito():
             flash("Erro: a conta não existe.", "erro")
             return redirect('/?modal=deposito')
 
-        conta.depositar(valor, str(date.today()))
+        conta.depositar(valor)
 
         flash("Depósito realizado com sucesso!", "sucesso")
 
@@ -806,7 +808,7 @@ def saque():
             flash("Erro: a conta não existe.", "erro")
             return redirect('/?modal=saque')
 
-        if not conta.sacar(valor, str(date.today())):
+        if not conta.sacar(valor):
             flash("Erro: saldo insuficiente para realizar o saque.", "erro")
             return redirect('/?modal=saque')
 

@@ -2,6 +2,8 @@
 import re
 import math
 from abc import ABC, abstractmethod
+from .transacoes import Transacoes
+from datetime import date
 
 
 def normalizar_chave(chave):
@@ -85,15 +87,12 @@ class Conta(ABC):
         if extrato is None:
             self._extrato = []
         elif isinstance(extrato, list):
-            if not all(isinstance(transacao, dict) for transacao in extrato):
-                raise TypeError("Cada lançamento do extrato deve ser um dicionário.")
-
-            self._extrato = [transacao.copy() for transacao in extrato]
+            self._extrato = extrato
         else:
             raise TypeError("O extrato deve ser uma lista.")
 
     @abstractmethod
-    def sacar(self, valor, data):
+    def sacar(self, valor):
         pass
 
     @abstractmethod
@@ -120,8 +119,12 @@ class Conta(ABC):
     def cliente(self):
         return self._cliente
 
+    @property
+    def extrato(self):
+        return self._extrato
+
     def emitirExtrato(self):
-        return [transacao.copy() for transacao in self._extrato]
+        return [transacao.to_dict() for transacao in self._extrato]
 
     def _validar_data(self, data):
         if data is None or not str(data).strip():
@@ -129,30 +132,26 @@ class Conta(ABC):
 
         return str(data).strip()
 
-    def depositar(self, valor, data, pix=False):
+    def depositar(self, valor, pix=False):
         valor = validar_valor(valor)
-        data = self._validar_data(data)
 
         # A validação acontece antes da alteração do saldo.
         novo_saldo = round(self._saldo + valor, 2)
 
         tipo = 'PIX_RECEBIDO' if pix else 'DEPOSITO'
 
-        self.add_extrato(tipo, valor, data)
+        self.add_extrato(tipo, valor)
         self._saldo = novo_saldo
 
-    def add_extrato(self, tipo, valor, data):
+    def add_extrato(self, tipo, valor):
         if not isinstance(tipo, str) or not tipo.strip():
             raise ValueError("O tipo da transação deve ser informado.")
 
-        data = self._validar_data(data)
         valor = validar_valor(valor, "valor da transação", permitir_zero=True)
 
-        self._extrato.append({
-            'tipo': tipo.strip(),
-            'valor': valor,
-            'data': data
-        })
+        transacao = Transacoes(tipo, valor)
+
+        self._extrato.append(transacao)
 
     def ja_lancado_no_mes(self, tipo, data):
         data = self._validar_data(data)
@@ -208,9 +207,8 @@ class ContaCorrente(Conta):
                 self.removerTodasChavesPix()
                 raise
 
-    def sacar(self, valor, data):
+    def sacar(self, valor, pix=False):
         valor = validar_valor(valor)
-        data = self._validar_data(data)
 
         # Se o valor for maior que o saldo e o limite do cheque especial, o saque é recusado.
         if valor > self._saldo + self.__limite_cheque_especial:
@@ -219,16 +217,14 @@ class ContaCorrente(Conta):
         novo_saldo = round(self._saldo - valor, 2)
 
         # O limite fica fixo e o saldo pode ficar negativo até o limite contratado.
-        self.add_extrato('SAQUE', valor, data)
+        self.add_extrato('PIX_ENVIADO' if pix else 'SAQUE', valor)
         self._saldo = novo_saldo
 
         return True
 
-    def cobrarTarifaMensal(self, data):
-        data = self._validar_data(data)
-
+    def cobrarTarifaMensal(self):
         # Não deixa cobrar a tarifa duas vezes no mesmo mês.
-        if self.ja_lancado_no_mes('PAGAMENTO', data):
+        if self.ja_lancado_no_mes('PAGAMENTO', date.today()):
             raise ValueError("A tarifa deste mês já foi cobrada.")
 
         if self.__tarifa_mensal > self._saldo + self.__limite_cheque_especial:
@@ -236,7 +232,7 @@ class ContaCorrente(Conta):
 
         novo_saldo = round(self._saldo - self.__tarifa_mensal, 2)
 
-        self.add_extrato('PAGAMENTO', self.__tarifa_mensal, data)
+        self.add_extrato('PAGAMENTO', self.__tarifa_mensal)
         self._saldo = novo_saldo
 
     def cadastrarChavePix(self, chave):
@@ -299,9 +295,8 @@ class ContaCorrente(Conta):
 
         return next(iter(achadas.values()), None)
 
-    def transferenciaPix(self, valor, data, chave):
+    def transferenciaPix(self, valor, chave):
         valor = validar_valor(valor)
-        data = self._validar_data(data)
 
         try:
             conta_receptor = self.achar_conta_por_pix(chave)
@@ -317,18 +312,15 @@ class ContaCorrente(Conta):
         # Guarda os dados dos dois lados para garantir que a transferência seja atômica.
         saldo_pagador = self._saldo
         saldo_receptor = conta_receptor.saldo
-        extrato_pagador = self.emitirExtrato()
-        extrato_receptor = conta_receptor.emitirExtrato()
+        extrato_pagador = self.extrato
+        extrato_receptor = conta_receptor.extrato
 
         try:
-            if not self.sacar(valor, data):
+            if not self.sacar(valor, pix=True):
                 return False, "Saldo insuficiente."
 
             # O destinatário recebe o valor somente depois que o saque é realizado.
-            conta_receptor.depositar(valor, data, pix=True)
-
-            # Identifica a saída como PIX no extrato do pagador.
-            self._extrato[-1]['tipo'] = 'PIX_ENVIADO'
+            conta_receptor.depositar(valor, pix=True)
 
         except Exception:
             # Se qualquer etapa falhar, os dois lados voltam ao estado anterior.
@@ -382,25 +374,22 @@ class ContaPoupanca(Conta):
 
         self.__taxa_rendimento = taxa_rendimento
 
-    def sacar(self, valor, data):
+    def sacar(self, valor):
         valor = validar_valor(valor)
-        data = self._validar_data(data)
 
         if valor > self._saldo:
             return False
 
         novo_saldo = round(self._saldo - valor, 2)
 
-        self.add_extrato('SAQUE', valor, data)
+        self.add_extrato('SAQUE', valor)
         self._saldo = novo_saldo
 
         return True
 
-    def aplicarRendimento(self, data):
-        data = self._validar_data(data)
-
+    def aplicarRendimento(self):
         # Não deixa aplicar o rendimento duas vezes no mesmo mês.
-        if self.ja_lancado_no_mes('RENDIMENTO', data):
+        if self.ja_lancado_no_mes('RENDIMENTO', date.today()):
             raise ValueError("O rendimento deste mês já foi aplicado.")
 
         rendimento = validar_valor(
@@ -411,17 +400,16 @@ class ContaPoupanca(Conta):
 
         novo_saldo = round(self._saldo + rendimento, 2)
 
-        self.add_extrato("RENDIMENTO", rendimento, data)
+        self.add_extrato("RENDIMENTO", rendimento)
         self._saldo = novo_saldo
 
-    def resgateTotal(self, data):
-        data = self._validar_data(data)
+    def resgateTotal(self):
         saldo = self._saldo
 
         if saldo <= 0:
             raise ValueError("Não há saldo para resgatar.")
 
-        if not self.sacar(saldo, data):
+        if not self.sacar(saldo):
             raise ValueError("Não foi possível realizar o resgate.")
 
         return saldo

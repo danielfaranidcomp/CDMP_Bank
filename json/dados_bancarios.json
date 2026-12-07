@@ -11,36 +11,6 @@
         "email": "fudido@gmail.com",
         "contas": [
           {
-            "tipo": "ContaCorrente",
-            "numero": "10020-3",
-            "saldo": 21992.39,
-            "agencia": "0001",
-            "limiteChequeEspecial": 2000.0,
-            "tarifaMensal": 29.9,
-            "chavesPix": [
-              "fernanda.almeida.fernandes16@email.com",
-              "100.000.016-86",
-              "(51) 99505-9666"
-            ],
-            "transacoes": [
-              {
-                "tipo": "PAGAMENTO",
-                "valor": 2694.74,
-                "data": "2026-09-04"
-              },
-              {
-                "tipo": "DEPOSITO",
-                "valor": 23328.02,
-                "data": "2026-09-23"
-              },
-              {
-                "tipo": "PIX_RECEBIDO",
-                "valor": 1359.11,
-                "data": "2026-10-19"
-              }
-            ]
-          },
-          {
             "tipo": "ContaPoupanca",
             "numero": "10021-4",
             "saldo": 3112.85,
@@ -80,7 +50,7 @@
           {
             "tipo": "ContaCorrente",
             "numero": "10032-6",
-            "saldo": 26910.74,
+            "saldo": 24910.74,
             "agencia": "0001",
             "limiteChequeEspecial": 5000.0,
             "tarifaMensal": 12.5,
@@ -99,6 +69,16 @@
                 "tipo": "DEPOSITO",
                 "valor": 2304.31,
                 "data": "2026-06-07"
+              },
+              {
+                "tipo": "PIX_ENVIADO",
+                "valor": 1000.0,
+                "data": "2026-12-07"
+              },
+              {
+                "tipo": "PIX_ENVIADO",
+                "valor": 1000.0,
+                "data": "2026-12-07"
               }
             ]
           }
@@ -108,12 +88,12 @@
         "nome": "Letícia Soares Silva",
         "cpf": "100.000.045-10",
         "telefone": "(81) 98892-7770",
-        "email": "letícia.soares.silva45@email.com",
+        "email": "vsf@gmail.com",
         "contas": [
           {
             "tipo": "ContaCorrente",
             "numero": "10057-4",
-            "saldo": 4532.57,
+            "saldo": 6532.57,
             "agencia": "0001",
             "limiteChequeEspecial": 500.0,
             "tarifaMensal": 0.0,
@@ -136,6 +116,16 @@
                 "tipo": "PIX_ENVIADO",
                 "valor": 8383.71,
                 "data": "2026-09-24"
+              },
+              {
+                "tipo": "PIX_RECEBIDO",
+                "valor": 1000.0,
+                "data": "2026-12-07"
+              },
+              {
+                "tipo": "PIX_RECEBIDO",
+                "valor": 1000.0,
+                "data": "2026-12-07"
               }
             ]
           }
@@ -5467,6 +5457,24 @@
             "agencia": "0001",
             "limiteChequeEspecial": 500.0,
             "tarifaMensal": 19.9,
+            "chavesPix": [],
+            "transacoes": []
+          }
+        ]
+      },
+      {
+        "nome": "Deltrano Dantas",
+        "cpf": "901.068.830-54",
+        "telefone": "(79) 99114-8259",
+        "email": "deltrano@outlook.com",
+        "contas": [
+          {
+            "tipo": "ContaCorrente",
+            "numero": "12930-6",
+            "saldo": 5000.0,
+            "agencia": "0001",
+            "limiteChequeEspecial": 500.0,
+            "tarifaMensal": 19.94,
             "chavesPix": [],
             "transacoes": []
           }
