@@ -1,4 +1,3 @@
-
 import re
 import math
 from abc import ABC, abstractmethod
@@ -25,7 +24,8 @@ def normalizar_chave(chave):
     return texto.lower()
 
 
-def validar_valor(valor, nome="valor", permitir_zero=False):
+def validar_valor(valor, nome="valor", permitir_zero=False,
+                  permitir_negativo=False, casas=2):
     # Impede que valores inválidos, infinitos ou NaN entrem nas operações bancárias.
     if isinstance(valor, bool) or not isinstance(valor, (int, float)):
         raise TypeError(f"O {nome} deve ser um número válido.")
@@ -38,20 +38,25 @@ def validar_valor(valor, nome="valor", permitir_zero=False):
     if not math.isfinite(valor):
         raise ValueError(f"O {nome} deve ser um número finito.")
 
-    if permitir_zero:
-        if valor < 0:
-            raise ValueError(f"O {nome} não pode ser negativo.")
-    elif valor <= 0:
-        raise ValueError(f"O {nome} deve ser maior que zero.")
+    if not permitir_negativo:
+        if permitir_zero:
+            if valor < 0:
+                raise ValueError(f"O {nome} não pode ser negativo.")
+        elif valor <= 0:
+            raise ValueError(f"O {nome} deve ser maior que zero.")
 
-    return round(valor, 2)
+    return round(valor, casas)
 
 
 class Conta(ABC):
     _ultimo_numero = 10000
 
-    def __init__(self, saldo, cliente, agencia, extrato=None, numero=None):
-        saldo = validar_valor(saldo, "saldo", permitir_zero=True)
+    def __init__(self, saldo, cliente, agencia, extrato=None, numero=None, piso=0.0):
+        # 'piso' é o quanto o saldo pode ficar negativo (cheque especial).
+        saldo = validar_valor(saldo, "saldo", permitir_zero=True, permitir_negativo=True)
+
+        if saldo < -piso:
+            raise ValueError("O saldo está abaixo do limite permitido para esta conta.")
 
         if cliente is None:
             raise ValueError("A conta precisa estar vinculada a um cliente.")
@@ -162,9 +167,8 @@ class Conta(ABC):
         mes = data[:7]
 
         return any(
-            t.get('tipo') == tipo and str(t.get('data', ''))[:7] == mes
+            t.tipo == tipo and str(t.data)[:7] == mes
             for t in self._extrato
-            if isinstance(t, dict)
         )
 
 
@@ -187,7 +191,8 @@ class ContaCorrente(Conta):
             permitir_zero=True
         )
 
-        super().__init__(saldo, cliente, agencia, numero=numero, extrato=extrato)
+        super().__init__(saldo, cliente, agencia, numero=numero,
+                         extrato=extrato, piso=limite_cheque_especial)
 
         self.__limite_cheque_especial = limite_cheque_especial
         self.__tarifa_mensal = tarifa_mensal
@@ -312,8 +317,8 @@ class ContaCorrente(Conta):
         # Guarda os dados dos dois lados para garantir que a transferência seja atômica.
         saldo_pagador = self._saldo
         saldo_receptor = conta_receptor.saldo
-        extrato_pagador = self.extrato
-        extrato_receptor = conta_receptor.extrato
+        extrato_pagador = list(self.extrato)
+        extrato_receptor = list(conta_receptor.extrato)
 
         try:
             if not self.sacar(valor, pix=True):
@@ -367,7 +372,8 @@ class ContaPoupanca(Conta):
         taxa_rendimento = validar_valor(
             taxa_rendimento,
             "taxa de rendimento",
-            permitir_zero=True
+            permitir_zero=True,
+            casas=6
         )
 
         super().__init__(saldo, cliente, agencia, numero=numero, extrato=extrato)

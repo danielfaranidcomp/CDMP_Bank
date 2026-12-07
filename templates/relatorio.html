@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório - {{ cliente.nome }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-container app-container-wide">
+        <header class="header header-small">
+            <h1 class="logo">CDMP <span>Bank</span></h1>
+            <a href="/listar-clientes" class="back-btn" style="text-decoration: none;">← Voltar aos Clientes</a>
+        </header>
+
+        <main class="dashboard">
+            <section class="panel form-panel" style="max-width: 100%;">
+                <h2 class="panel-title">Relatório de {{ cliente.nome }}</h2>
+                <p class="panel-desc">CPF: {{ cliente.cpf }}</p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alerta {{ category }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form action="/relatorio/{{ cliente.cpf }}" method="GET" class="filtro-periodo">
+                    <label for="de">De</label>
+                    <input type="date" id="de" name="de" class="search-input" value="{{ de }}" max="{{ hoje }}">
+
+                    <label for="ate">Até</label>
+                    <input type="date" id="ate" name="ate" class="search-input" value="{{ ate }}" max="{{ hoje }}">
+
+                    <label for="periodo">Agrupar</label>
+                    <select id="periodo" name="periodo" class="search-input">
+                        <option value="mes" {% if periodo == 'mes' %}selected{% endif %}>Por mês</option>
+                        <option value="semana" {% if periodo == 'semana' %}selected{% endif %}>Por semana</option>
+                        <option value="dia" {% if periodo == 'dia' %}selected{% endif %}>Por dia</option>
+                    </select>
+
+                    <button type="submit" class="btn-acao">Filtrar</button>
+
+                    {% for nome, inicio in atalhos.items() %}
+                        <a href="/relatorio/{{ cliente.cpf }}?de={{ inicio }}&ate={{ hoje }}&periodo={{ periodo }}" class="btn-acao">{{ nome }}</a>
+                    {% endfor %}
+
+                    {% if de or ate %}
+                        <a href="/relatorio/{{ cliente.cpf }}?periodo={{ periodo }}" class="btn-acao">Todo o período</a>
+                    {% endif %}
+                </form>
+
+                <div class="resumo-grid">
+                    <div class="resumo-item">
+                        <span>Saldo total atual</span>
+                        <strong>R$ {{ '{:,.2f}'.format(resumo.saldo_total).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong>
+                    </div>
+                    <div class="resumo-item positivo">
+                        <span>Entradas no período</span>
+                        <strong>R$ {{ '{:,.2f}'.format(resumo.entradas).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong>
+                    </div>
+                    <div class="resumo-item negativo">
+                        <span>Saídas no período</span>
+                        <strong>R$ {{ '{:,.2f}'.format(resumo.saidas).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong>
+                    </div>
+                    <div class="resumo-item negativo">
+                        <span>Saques no período</span>
+                        <strong>R$ {{ '{:,.2f}'.format(resumo.saques).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong>
+                    </div>
+                    <div class="resumo-item">
+                        <span>Transações no período</span>
+                        <strong>{{ resumo.qtd_transacoes }}</strong>
+                    </div>
+                </div>
+
+                <div class="grafico-box">
+                    {% if grafico_pizza %}
+                        {{ grafico_pizza | safe }}
+                    {% else %}
+                        <p class="grafico-vazio">Nenhuma conta com saldo positivo para mostrar a distribuição.</p>
+                    {% endif %}
+                </div>
+
+                <div class="grafico-box">
+                    {% if grafico_barras %}
+                        {{ grafico_barras | safe }}
+                    {% else %}
+                        <p class="grafico-vazio">Nenhuma transação no período selecionado.</p>
+                    {% endif %}
+                </div>
+
+                <div class="grafico-box">
+                    {% if grafico_saques %}
+                        {{ grafico_saques | safe }}
+                    {% else %}
+                        <p class="grafico-vazio">Nenhum saque realizado no período selecionado.</p>
+                    {% endif %}
+                </div>
+
+                <div class="grafico-box">
+                    {% if grafico_linhas %}
+                        {{ grafico_linhas | safe }}
+                    {% else %}
+                        <p class="grafico-vazio">Sem dados de saldo no período selecionado.</p>
+                    {% endif %}
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>

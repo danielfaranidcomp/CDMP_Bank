@@ -44,6 +44,9 @@ class Cliente:
     def getContas(self):
         return list(self._contas)
 
+    def excluirRegistro(self):
+        Cliente.registros.pop(self._cpf, None)
+
     def to_dict(self):
         lista_contas = [conta.to_dict() for conta in self.getContas()]
         return {

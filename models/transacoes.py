@@ -4,10 +4,11 @@ class Transacoes():
     # deixei o parametro de data opicional, então para usos como "depositar"
     # que obrigatoriamente pegará a data atual, você pode simplesmente não 
     # colocar nada que ele ja vai colocar a data de hoje automaticamente
-    def __init__(self, tipo, valor, data=str(date.today())):
+    def __init__(self, tipo, valor, data=None):
         self.__tipo = tipo
         self.__valor = valor
-        self.__data = data
+        # a data é calculada na hora da criação (e não no import do módulo)
+        self.__data = str(data) if data else str(date.today())
     
     @property
     def tipo(self):

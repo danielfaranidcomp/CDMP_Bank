@@ -71,6 +71,9 @@
                                 </td>
                                 <td>
                                     <div class="action-buttons">
+                                        <a href="/relatorio/{{ cliente.cpf }}" class="btn-acao">
+                                            Relatório
+                                        </a>
                                         <a href="/listar-clientes?editar={{ cliente.cpf }}{% if busca %}&busca={{ busca|urlencode }}{% endif %}" class="btn-acao">
                                             Editar
                                         </a>

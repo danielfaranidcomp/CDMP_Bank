@@ -2,6 +2,7 @@
 import json
 import os
 import re
+from datetime import date, datetime, timedelta   # NOVO: datetime e timedelta
 from pathlib import Path
 from decimal import Decimal, InvalidOperation
 
@@ -10,6 +11,7 @@ from models.contas import Conta, ContaCorrente, ContaPoupanca
 from models.clientes import Cliente
 from models.agencia import Agencia
 from models.transacoes import Transacoes
+from models.relatorio import Relatorio           # NOVO
 
 
 ######### FUNÇÕES ÚTEIS #########
@@ -66,7 +68,7 @@ def buscar_conta(numero):
     return None
 
 
-def ler_valor(texto, permitir_zero=False):
+def ler_valor(texto, permitir_zero=False, casas=2):
     texto = str(texto or '').upper().replace('R$', '').replace(' ', '')
 
     if not texto:
@@ -87,8 +89,8 @@ def ler_valor(texto, permitir_zero=False):
         elif valor <= 0:
             return None, "o valor deve ser maior que zero."
 
-        if valor.as_tuple().exponent < -2:
-            return None, "o valor deve ter no máximo duas casas decimais."
+        if valor.as_tuple().exponent < -casas:
+            return None, f"o valor deve ter no máximo {casas} casas decimais."
 
         if valor > Decimal('1000000000'):
             return None, "valor acima do limite permitido."
@@ -259,6 +261,10 @@ def cadastroCliente():
             telefone = request.form.get('telefone', '').strip()
             email = request.form.get('email', '').strip()
 
+            if not nome:
+                flash("Erro: informe o nome do cliente.", "erro")
+                return redirect('/cadastrar-cliente')
+
             if not verificarCpf(cpf):
                 flash("Erro: o CPF informado é inválido.", "erro")
                 return redirect('/cadastrar-cliente')
@@ -348,7 +354,8 @@ def cadastroConta():
             elif tipo == 'Poupança':
                 taxa, erro = ler_valor(
                     request.form.get('taxa-rendimento'),
-                    permitir_zero=True
+                    permitir_zero=True,
+                    casas=6
                 )
 
                 if erro:
@@ -436,6 +443,10 @@ def atualizarCliente(cpf):
         edit_telefone = request.form.get('telefone', '').strip()
         edit_email = request.form.get('email', '').strip()
 
+        if not edit_nome:
+            flash("Erro: informe o nome do cliente.", "erro")
+            return redirect('/listar-clientes')
+
         if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', edit_email):
             flash("Erro: informe um e-mail válido.", "erro")
             return redirect('/listar-clientes')
@@ -489,6 +500,54 @@ def excluirCliente(cpf):
     return redirect('/listar-clientes')
 
 
+# NOVO: validação das datas do filtro do relatório
+def data_valida(texto):
+    # Aceita apenas datas no formato AAAA-MM-DD.
+    try:
+        datetime.strptime(texto, '%Y-%m-%d')
+        return texto
+    except (TypeError, ValueError):
+        return None
+
+
+# NOVO: rota do relatório com os gráficos
+@app.route('/relatorio/<cpf>')
+def relatorio(cpf):
+    cliente = dict_clientes.get(cpf)
+
+    if not cliente:
+        flash("Erro: cliente não encontrado.", "erro")
+        return redirect('/listar-clientes')
+
+    de = data_valida(request.args.get('de', ''))
+    ate = data_valida(request.args.get('ate', ''))
+
+    if de and ate and de > ate:
+        de, ate = ate, de
+
+    rel = Relatorio(cliente, de=de, ate=ate)
+
+    hoje = date.today()
+    atalhos = {
+        'Últimos 30 dias': (hoje - timedelta(days=30)).isoformat(),
+        'Últimos 90 dias': (hoje - timedelta(days=90)).isoformat(),
+        'Último ano': (hoje - timedelta(days=365)).isoformat(),
+    }
+
+    return render_template(
+        'relatorio.html',
+        cliente=cliente,
+        de=de or '',
+        ate=ate or '',
+        hoje=hoje.isoformat(),
+        atalhos=atalhos,
+        resumo=rel.resumo(),
+        grafico_pizza=rel.grafico_pizza(),
+        grafico_barras=rel.grafico_barras(),
+        grafico_linhas=rel.grafico_linhas()
+    )
+
+
 @app.route('/listar-contas')
 def listarContas():
     filtro = request.args.get('filtro')
@@ -525,7 +584,10 @@ def listarContas():
     projecao = None
 
     if isinstance(conta_obj, ContaPoupanca) and meses is not None and meses > 0:
-        projecao = conta_obj.consultar_projecao(meses)
+        try:
+            projecao = conta_obj.consultar_projecao(meses)
+        except ValueError as erro:
+            flash(f"Erro: {erro}", "erro")
 
     return render_template(
         'listar-contas.html',
@@ -833,4 +895,4 @@ def salvar():
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
