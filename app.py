@@ -1,4 +1,3 @@
-
 import json
 import os
 import re
@@ -525,7 +524,9 @@ def relatorio(cpf):
     if de and ate and de > ate:
         de, ate = ate, de
 
-    rel = Relatorio(cliente, de=de, ate=ate)
+    periodo = request.args.get('periodo', 'mes')
+
+    rel = Relatorio(cliente, de=de, ate=ate, periodo=periodo)
 
     hoje = date.today()
     atalhos = {
@@ -539,12 +540,16 @@ def relatorio(cpf):
         cliente=cliente,
         de=de or '',
         ate=ate or '',
+        periodo=rel.periodo,
         hoje=hoje.isoformat(),
         atalhos=atalhos,
         resumo=rel.resumo(),
         grafico_pizza=rel.grafico_pizza(),
         grafico_barras=rel.grafico_barras(),
-        grafico_linhas=rel.grafico_linhas()
+        grafico_saques=rel.grafico_saques(),
+        grafico_linhas=rel.grafico_linhas(),
+        grafico_tendencia=rel.grafico_tendencia(),
+        tendencia=rel.tendencia()
     )
 
 
