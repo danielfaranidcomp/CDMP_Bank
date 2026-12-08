@@ -106,6 +106,15 @@
                         <p class="grafico-vazio">Sem dados de saldo no período selecionado.</p>
                     {% endif %}
                 </div>
+
+                <div class="grafico-box">
+                    {% if grafico_tendencia %}
+                        {{ grafico_tendencia | safe }}
+                        <p class="panel-desc">{{ tendencia.diagnostico }}</p>
+                    {% else %}
+                        <p class="grafico-vazio">Histórico insuficiente para calcular a tendência.</p>
+                    {% endif %}
+                </div>
             </section>
         </main>
     </div>
