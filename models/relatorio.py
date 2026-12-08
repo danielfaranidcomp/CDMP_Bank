@@ -1,6 +1,7 @@
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import statsmodels.api as sm
 
 # Tipos de transação que aumentam ou diminuem o saldo da conta.
 ENTRADAS = {'DEPOSITO', 'PIX_RECEBIDO', 'RENDIMENTO'}
@@ -297,3 +298,87 @@ class Relatorio:
         fig.update_yaxes(title='Saldo (R$)', tickprefix='R$ ')
 
         return self._html(_estilo(fig, 'Evolução do saldo ao longo do tempo'))
+
+    # ---------- tendência (regressão linear) ----------
+
+    def _saldo_diario(self):
+        """Saldo total do cliente em cada dia do calendário, no período filtrado."""
+        df = self._transacoes()
+
+        # Com movimentação em um único dia não há histórico para uma tendência.
+        if df['data'].dt.normalize().nunique() < 2:
+            return pd.Series(dtype=float)
+
+        variacao = (df['sinal'] * df['valor']).groupby(df['data'].dt.normalize()).sum()
+
+        # Dias sem transação entram com variação zero (o saldo se mantém).
+        fim = max(variacao.index.max(), pd.Timestamp.today().normalize())
+        dias = pd.date_range(variacao.index.min(), fim, freq='D')
+        variacao = variacao.reindex(dias, fill_value=0.0)
+
+        # Reconstrói o passado a partir do saldo atual de todas as contas.
+        saldo_atual = sum(c.saldo for c in self.cliente.getContas())
+        saldo = (saldo_atual - variacao.sum() + variacao.cumsum()).round(2)
+
+        if self.de is not None:
+            saldo = saldo[saldo.index >= self.de]
+
+        if self.ate is not None:
+            saldo = saldo[saldo.index <= self.ate]
+
+        return saldo
+
+    def tendencia(self):
+        """Ajusta uma reta (OLS) ao saldo diário e devolve o diagnóstico.
+
+        Retorna None se houver menos de 3 dias no período ou se todas as
+        transações forem do mesmo dia.
+        """
+        saldo = self._saldo_diario()
+
+        if len(saldo) < 3:
+            return None
+
+        # x = dias corridos desde o início do período.
+        x = (saldo.index - saldo.index[0]).days.to_numpy(dtype=float)
+        resultado = sm.OLS(saldo.to_numpy(), sm.add_constant(x)).fit()
+        inclinacao = float(resultado.params[1])  # a de y = ax + b
+
+        if round(inclinacao, 2) > 0:
+            texto = f'Tendência POSITIVA. Crescimento médio de R$ {inclinacao:.2f}/dia.'
+        elif round(inclinacao, 2) < 0:
+            texto = f'Tendência NEGATIVA. Queda média de R$ {abs(inclinacao):.2f}/dia.'
+        else:
+            texto = 'Tendência ESTÁVEL. O saldo não variou de forma relevante.'
+
+        return {
+            'inclinacao': round(inclinacao, 2),
+            'diagnostico': texto,
+            'saldo': saldo,
+            'reta': resultado.fittedvalues,
+        }
+
+    def grafico_tendencia(self):
+        """Saldo total diário com a reta de regressão linear."""
+        dados = self.tendencia()
+
+        if dados is None:
+            return None
+
+        saldo = dados['saldo']
+        fig = go.Figure()
+
+        fig.add_trace(go.Scatter(
+            x=saldo.index, y=saldo, name='Saldo diário', mode='markers',
+            hovertemplate='%{x|%d/%m/%Y}<br>R$ %{y:,.2f}<extra></extra>'
+        ))
+        fig.add_trace(go.Scatter(
+            x=saldo.index, y=dados['reta'], name='Tendência (OLS)', mode='lines',
+            line=dict(color='red', width=3),
+            hovertemplate='%{x|%d/%m/%Y}<br>R$ %{y:,.2f}<extra>Tendência</extra>'
+        ))
+
+        fig.update_xaxes(title='Data')
+        fig.update_yaxes(title='Saldo total (R$)', tickprefix='R$ ')
+
+        return self._html(_estilo(fig, 'Análise de tendência do saldo (regressão linear)'))
